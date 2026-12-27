@@ -1,0 +1,13 @@
+seed: 2026
+folds: 5
+val_template_fraction: 0.15
+ks: [0, 5, 10, 20]
+reps: 5
+timeout_s: 300
+warmup_runs: 1
+measured_runs: 3
+regression:
+  ratio: 1.10
+  min_delta_s: 1.0
+bootstrap_samples: 10000
+paper_reference: null

@@ -1,0 +1,18 @@
+spark_tag: v3.5.3
+datasets:
+  tpch:
+    sfs: [1, 10]
+    variants: 5
+    query_dir: data/queries/tpch
+  tpcds:
+    sfs: [1, 10]
+    variants: 2
+    query_dir: data/queries/tpcds
+  job:
+    sfs: [50, 100]
+    variants: 1
+    query_dir: data/queries/job
+perturb:
+  date_shift_days: 180
+  numeric_low: 0.8
+  numeric_high: 1.2

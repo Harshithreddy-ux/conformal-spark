@@ -1,0 +1,26 @@
+# Data and artifacts
+data/
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+
+# Spark / Hive
+metastore_db/
+derby.log
+spark-warehouse/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

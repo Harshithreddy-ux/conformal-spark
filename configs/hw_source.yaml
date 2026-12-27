@@ -1,0 +1,28 @@
+hw_id: source
+run_mode: docker
+storage:
+  tier: nvme
+  read_mbps: 2000
+  write_mbps: 1200
+  throttle: false
+network:
+  gbps: 10
+  netem: false
+driver_memory_gb: 4
+allocations:
+  S1:
+    num_executors: 2
+    cores_per_executor: 4
+    executor_memory_gb: 8
+    shuffle_partitions: 64
+  S2:
+    num_executors: 4
+    cores_per_executor: 2
+    executor_memory_gb: 4
+    shuffle_partitions: 64
+  S3:
+    num_executors: 2
+    cores_per_executor: 2
+    executor_memory_gb: 4
+    shuffle_partitions: 32
+primary_alloc: S1

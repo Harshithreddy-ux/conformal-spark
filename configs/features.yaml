@@ -1,0 +1,17 @@
+res_order:
+  - num_executors
+  - cores_per_executor
+  - executor_memory_gb
+  - driver_memory_gb
+  - total_cores
+  - total_executor_memory_gb
+  - disk_read_mbps
+  - disk_write_mbps
+  - net_gbps
+  - storage_is_nvme
+  - shuffle_partitions
+  - data_size_gb
+res_max: [8, 8, 32, 16, 32, 128, 4000, 3000, 25, 1, 512, 20]
+max_nodes: 256
+max_log_rows: 23
+max_log_bytes: 30
