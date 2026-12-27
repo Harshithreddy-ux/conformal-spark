@@ -239,7 +239,9 @@ def main(argv: list[str] | None = None) -> int:
     encoded = [encode_plan(p, w2v, tbl_emb, feat_cfg, w2v_dim=int(w2v_cfg["dim"])) for p in plans]
     batch = collate_plans(encoded)
     model = build_base_model(feat_cfg, model_cfg)
-    stats = train_base_model(model, batch, actual_s, None, None, model_cfg=model_cfg, seed=seed, max_epochs_override=400)
+    # Disable dropout strictly in --fixture --overfit sanity mode; real training uses configs/model.yaml (0.1)
+    model.encoder.drop.p = 0.0
+    stats = train_base_model(model, batch, actual_s, None, None, model_cfg=model_cfg, seed=seed, max_epochs_override=600)
 
     train_med_qe = _eval_median_qerror(model, batch, actual_s)
     print(f"Fixture overfit completed in {stats['epochs_run']} epochs | train median Q-error = {train_med_qe:.4f}")
