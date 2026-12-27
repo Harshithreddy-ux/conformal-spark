@@ -68,10 +68,22 @@ def _safe_stats(plan_node) -> tuple[float, float]:
 
 
 def unwrap_pre_execution_plan(executed_plan):
-    """If root is AdaptiveSparkPlanExec, return inputPlan() (known at selection time)."""
+    """If root is AdaptiveSparkPlanExec (nodeName() == 'AdaptiveSparkPlan' in Spark 3.5), return inputPlan()."""
     try:
-        if executed_plan.nodeName() == "AdaptiveSparkPlanExec":
+        name = str(executed_plan.nodeName())
+        if name in {"AdaptiveSparkPlan", "AdaptiveSparkPlanExec"}:
             return executed_plan.inputPlan()
+    except Exception:
+        pass
+    return executed_plan
+
+
+def unwrap_final_execution_plan(executed_plan):
+    """If root is AdaptiveSparkPlanExec, return finalPhysicalPlan() after execution."""
+    try:
+        name = str(executed_plan.nodeName())
+        if name in {"AdaptiveSparkPlan", "AdaptiveSparkPlanExec"}:
+            return executed_plan.finalPhysicalPlan()
     except Exception:
         pass
     return executed_plan
@@ -79,7 +91,7 @@ def unwrap_pre_execution_plan(executed_plan):
 
 def parse_jvm_plan(plan_root, use_pre_exec: bool = True) -> list[dict[str, Any]]:
     """Parse a PySpark JVM SparkPlan into a post-order list of node dicts."""
-    root = unwrap_pre_execution_plan(plan_root) if use_pre_exec else plan_root
+    root = unwrap_pre_execution_plan(plan_root) if use_pre_exec else unwrap_final_execution_plan(plan_root)
     nodes: list[dict[str, Any]] = []
 
     def _scala_seq_to_list(seq) -> list[Any]:
