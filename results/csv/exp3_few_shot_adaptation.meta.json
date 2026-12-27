@@ -1,0 +1,88 @@
+{
+  "run_id": "tpch-sf1-20261227T091417Z",
+  "timestamp_utc": "2026-12-27T09:14:17Z",
+  "dataset": "tpch_sf1_v0",
+  "inputs": {
+    "data\\processed\\plans.jsonl": "976a8fdc1438767e4fa65af39f57c527bb608fe2a664014be5653c880cda9c68",
+    "data\\processed\\runs.parquet": "7d26d0c20e8f52d11e79271706afbf74b74b1f01baae7dd0861ce4e968c849c7",
+    "data\\processed\\splits.csv": "195a9524649a36b4124d95399a1235e1c6e80dc4de25cf848680a322107af70d"
+  },
+  "effective_ks_note": "SF1 v0 only has 4-5 calib_pool queries per fold",
+  "effective_ks": [
+    {
+      "fold": 0,
+      "requested_K": 5,
+      "effective_K": 5
+    },
+    {
+      "fold": 0,
+      "requested_K": 10,
+      "effective_K": 5
+    },
+    {
+      "fold": 0,
+      "requested_K": 20,
+      "effective_K": 5
+    },
+    {
+      "fold": 1,
+      "requested_K": 5,
+      "effective_K": 4
+    },
+    {
+      "fold": 1,
+      "requested_K": 10,
+      "effective_K": 4
+    },
+    {
+      "fold": 1,
+      "requested_K": 20,
+      "effective_K": 4
+    },
+    {
+      "fold": 2,
+      "requested_K": 5,
+      "effective_K": 4
+    },
+    {
+      "fold": 2,
+      "requested_K": 10,
+      "effective_K": 4
+    },
+    {
+      "fold": 2,
+      "requested_K": 20,
+      "effective_K": 4
+    },
+    {
+      "fold": 3,
+      "requested_K": 5,
+      "effective_K": 4
+    },
+    {
+      "fold": 3,
+      "requested_K": 10,
+      "effective_K": 4
+    },
+    {
+      "fold": 3,
+      "requested_K": 20,
+      "effective_K": 4
+    },
+    {
+      "fold": 4,
+      "requested_K": 5,
+      "effective_K": 5
+    },
+    {
+      "fold": 4,
+      "requested_K": 10,
+      "effective_K": 5
+    },
+    {
+      "fold": 4,
+      "requested_K": 20,
+      "effective_K": 5
+    }
+  ]
+}
