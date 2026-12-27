@@ -15,6 +15,11 @@ allocations:
     cores_per_executor: 4
     executor_memory_gb: 8
     shuffle_partitions: 64
+  S1_dev:
+    num_executors: 2
+    cores_per_executor: 2
+    executor_memory_gb: 1.5
+    shuffle_partitions: 32
   S2:
     num_executors: 4
     cores_per_executor: 2

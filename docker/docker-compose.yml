@@ -27,7 +27,7 @@ services:
       - --cores
       - ${BD04_CORES_PER_EXECUTOR:-4}
       - --memory
-      - ${BD04_EXECUTOR_MEMORY_GB:-8}g
+      - ${BD04_EXECUTOR_MEM_FLAG:-8g}
     cpus: "${BD04_CORES_PER_EXECUTOR:-4}"
     mem_limit: "${BD04_WORKER_MEM_LIMIT:-9728m}"
     # For target profile throttling, set BD04_BLOCK_DEVICE (e.g. /dev/nvme0n1)
@@ -43,7 +43,7 @@ services:
       - NET_ADMIN
     environment:
       - SPARK_WORKER_CORES=${BD04_CORES_PER_EXECUTOR:-4}
-      - SPARK_WORKER_MEMORY=${BD04_EXECUTOR_MEMORY_GB:-8}g
+      - SPARK_WORKER_MEMORY=${BD04_EXECUTOR_MEM_FLAG:-8g}
       - BD04_HW_ID=${BD04_HW_ID:-source}
       - BD04_ALLOC_ID=${BD04_ALLOC_ID:-S1}
     volumes:

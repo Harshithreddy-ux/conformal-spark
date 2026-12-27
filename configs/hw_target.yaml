@@ -15,4 +15,9 @@ allocations:
     cores_per_executor: 2
     executor_memory_gb: 3
     shuffle_partitions: 32
+  T1_dev:
+    num_executors: 2
+    cores_per_executor: 1
+    executor_memory_gb: 1
+    shuffle_partitions: 16
 primary_alloc: T1

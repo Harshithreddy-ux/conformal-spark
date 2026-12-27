@@ -36,12 +36,16 @@ def build_spark_conf(
         "spark.sql.adaptive.enabled": "true",
         "spark.dynamicAllocation.enabled": "false",
         "spark.sql.shuffle.partitions": str(alloc["shuffle_partitions"]),
-        "spark.driver.memory": f"{hw_cfg['driver_memory_gb']}g",
+        "spark.driver.memory": f"{int(hw_cfg['driver_memory_gb'])}g",
         "spark.executor.instances": str(alloc["num_executors"]),
         "spark.executor.cores": str(alloc["cores_per_executor"]),
         "spark.cores.max": str(total_cores),
-        "spark.executor.memory": f"{alloc['executor_memory_gb']}g",
-        "spark.executor.memoryOverhead": "1g",
+        "spark.executor.memory": (
+            f"{int(alloc['executor_memory_gb'])}g"
+            if float(alloc["executor_memory_gb"]).is_integer()
+            else f"{int(round(float(alloc['executor_memory_gb']) * 1024))}m"
+        ),
+        "spark.executor.memoryOverhead": "512m" if float(alloc["executor_memory_gb"]) < 2.0 else "1g",
         "spark.serializer": "org.apache.spark.serializer.KryoSerializer",
         "spark.eventLog.enabled": "true",
         "spark.eventLog.dir": str(Path(event_log_dir).resolve()),
@@ -88,13 +92,8 @@ def run_smoke_test(hw_path: str, alloc_id: str | None = None) -> int:
     try:
         version = spark.version
         sc = spark.sparkContext
-        exec_infos = sc._jsc.sc().statusTracker().getExecutorInfos()
-        # Exclude the driver entry
-        workers = [e for e in exec_infos if e.host() != sc._conf.get("spark.driver.host", "") or e.totalCores() > 0]
-        # More reliable: subtract 1 if driver is listed
-        worker_infos = list(exec_infos)
-        non_driver = [e for e in worker_infos if "driver" not in str(e.host()).lower()]
-        num_executors = max(len(non_driver) - 1, 0) if len(non_driver) > alloc["num_executors"] else len(non_driver)
+        exec_infos = list(sc._jsc.sc().statusTracker().getExecutorInfos())
+        non_driver = [e for e in exec_infos if e.host() != sc._conf.get("spark.driver.host", "")]
         print(f"Spark version: {version}")
         print(f"hw_id={hw_cfg['hw_id']} alloc_id={resolved_alloc} run_mode={hw_cfg['run_mode']}")
         print(
@@ -102,7 +101,7 @@ def run_smoke_test(hw_path: str, alloc_id: str | None = None) -> int:
             f"{alloc['cores_per_executor']} cores each, "
             f"{alloc['executor_memory_gb']}g memory each"
         )
-        print(f"Observed executor entries (incl. driver): {len(worker_infos)}")
+        print(f"Observed executor entries (incl. driver): {len(exec_infos)} (non-driver: {len(non_driver)})")
         assert version == "3.5.3", f"Expected Spark 3.5.3, got {version}"
         # Trigger a tiny real action (no Python UDF)
         cnt = spark.range(100).count()

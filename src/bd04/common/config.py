@@ -79,7 +79,10 @@ def _validate_hw(data: Any, path: str) -> dict[str, Any]:
             f"{path}.allocations.{alloc_id}",
         )
         for k, v in a.items():
-            if not _is_int(v) or v <= 0:
+            if k == "executor_memory_gb":
+                if not _is_num(v) or v <= 0:
+                    raise ConfigError(f"{path}.allocations.{alloc_id}.{k}: must be a positive number")
+            elif not _is_int(v) or v <= 0:
                 raise ConfigError(f"{path}.allocations.{alloc_id}.{k}: must be a positive int")
 
     if d["primary_alloc"] not in allocs:
@@ -242,6 +245,11 @@ def emit_env(hw_cfg: dict[str, Any], alloc_id: str) -> dict[str, str]:
     storage = hw_cfg["storage"]
     network = hw_cfg["network"]
     exec_mem_gb = alloc["executor_memory_gb"]
+    exec_mem_flag = (
+        f"{int(exec_mem_gb)}g"
+        if float(exec_mem_gb).is_integer()
+        else f"{int(round(float(exec_mem_gb) * 1024))}m"
+    )
     worker_mem_limit_mb = int((exec_mem_gb + 1.5) * 1024)
     return {
         "BD04_HW_ID": hw_cfg["hw_id"],
@@ -250,6 +258,7 @@ def emit_env(hw_cfg: dict[str, Any], alloc_id: str) -> dict[str, str]:
         "BD04_NUM_EXECUTORS": str(alloc["num_executors"]),
         "BD04_CORES_PER_EXECUTOR": str(alloc["cores_per_executor"]),
         "BD04_EXECUTOR_MEMORY_GB": str(exec_mem_gb),
+        "BD04_EXECUTOR_MEM_FLAG": exec_mem_flag,
         "BD04_WORKER_MEM_LIMIT": f"{worker_mem_limit_mb}m",
         "BD04_DRIVER_MEMORY_GB": str(hw_cfg["driver_memory_gb"]),
         "BD04_SHUFFLE_PARTITIONS": str(alloc["shuffle_partitions"]),
