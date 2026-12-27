@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD-04 | Uncertainty-Aware Learned Cost Model Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="replay-banner">
+    <div id="banner-text">REPLAY MODE — Real Apache Spark 3.5.3 Docker Executions (S1_dev → T1_dev)</div>
+    <span class="meta" id="banner-meta">Loading real bundle…</span>
+  </div>
+
+  <main class="container">
+    <header class="hero">
+      <div class="eyebrow">BD-04 Research Prototype · Extending Li et al. (2024)</div>
+      <h1>Uncertainty-Aware Learned Cost Model with Few-Shot Hardware Adaptation</h1>
+      <p class="subtitle">
+        Static replay showcase powered 100% by real Apache Spark 3.5.3 Docker executions on TPC-H SF1
+        (all 22 templates across <code>S1_dev</code> source and <code>T1_dev</code> constrained target profiles).
+        Zero mocked runtimes.
+      </p>
+    </header>
+
+    <section class="kpi-grid" id="kpi-grid"></section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Interactive Query Plan Inspector (<code>target / T1_dev</code>)</h2>
+        <div class="controls">
+          <select id="query-select" aria-label="Select TPC-H Query"></select>
+          <div class="seg-group" id="strategy-toggle" role="group" aria-label="Selection Strategy">
+            <button class="seg-btn" data-strategy="catalyst_aqe">Catalyst + AQE</button>
+            <button class="seg-btn" data-strategy="li2024">li2024 (Point)</button>
+            <button class="seg-btn" data-strategy="median">BD-04 Median</button>
+            <button class="seg-btn active" data-strategy="upper">BD-04 Risk-Averse (Upper)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="selection-strip" id="selection-strip"></div>
+
+      <div class="legend-inline">
+        <span><span class="dot bar"></span>Predicted 90% CQR interval (<code>q05 → q95</code>)</span>
+        <span><span class="dot med"></span>Predicted median (<code>q50</code>)</span>
+        <span><span class="dot act"></span>Actual recorded Spark 3.5.3 latency</span>
+      </div>
+      <div class="interval-chart" id="interval-chart"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plan ID</th>
+              <th>Hintsets</th>
+              <th>Joins (BHJ/SMJ/SHJ)</th>
+              <th>Predicted Interval</th>
+              <th>Actual (s)</th>
+              <th>Status</th>
+              <th>Role</th>
+            </tr>
+          </thead>
+          <tbody id="candidates-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Experiments (Exp1–Exp5)</h2>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="exp12">Exp1 &amp; Exp2: Q-Error / Coverage</button>
+        <button class="tab-btn" data-tab="exp3">Exp3: Few-Shot Adaptation</button>
+        <button class="tab-btn" data-tab="exp4">Exp4: End-to-End Latency</button>
+        <button class="tab-btn" data-tab="exp5">Exp5: Statistical Tests</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-exp12">
+        <div class="chart-box"><canvas id="chart-exp12"></canvas></div>
+        <div class="table-wrap"><table id="table-exp12"></table></div>
+      </div>
+
+      <div class="tab-pane" id="tab-exp3">
+        <div class="callout">
+          <strong>Honest sample-size note:</strong> Collecting TPC-H SF1 <code>v0</code> alone provides
+          <strong>4–5 calibration queries per fold</strong> (<code>calib_pool</code>). Requested
+          <code>K=5, 10, 20</code> therefore share effective <code>K=4–5</code> and are explicitly
+          flagged <code>guarantee=false</code> in the CSV and metadata.
+        </div>
+        <div class="chart-box"><canvas id="chart-exp3"></canvas></div>
+        <div class="table-wrap"><table id="table-exp3"></table></div>
+      </div>
+
+      <div class="tab-pane" id="tab-exp4">
+        <div class="chart-box"><canvas id="chart-exp4"></canvas></div>
+        <div class="table-wrap"><table id="table-exp4"></table></div>
+      </div>
+
+      <div class="tab-pane" id="tab-exp5">
+        <div class="callout">
+          <strong>Statistical power note:</strong> With <code>n = 22</code> TPC-H templates, paired
+          Wilcoxon signed-rank + Holm tests are reported transparently even where
+          <code>p_holm &ge; 0.54</code>. Expanding to TPC-DS (99 templates) and JOB (33 templates) is
+          planned for full significance power.
+        </div>
+        <div class="table-wrap"><table id="table-exp5"></table></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Hardware Profiles &amp; Honest Notes</h2>
+      <div class="selection-strip" id="hw-strip"></div>
+      <ul class="notes-list" id="notes-list"></ul>
+    </section>
+
+    <footer>
+      BD-04 Static Replay Showcase · Real Apache Spark 3.5.3 · Zero Mocking · Deployed on Vercel
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
