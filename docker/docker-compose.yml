@@ -1,0 +1,78 @@
+services:
+  spark-master:
+    image: apache/spark:3.5.3-scala2.12-java17-python3-ubuntu
+    container_name: bd04-spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    environment:
+      - SPARK_MASTER_HOST=spark-master
+      - SPARK_MASTER_PORT=7077
+      - SPARK_MASTER_WEBUI_PORT=8080
+    ports:
+      - "7077:7077"
+      - "8080:8080"
+    volumes:
+      - ../data/parquet:/data/parquet:ro
+      - ../data/spark-events:/tmp/spark-events
+    networks:
+      - bd04-net
+
+  spark-worker:
+    image: apache/spark:3.5.3-scala2.12-java17-python3-ubuntu
+    depends_on:
+      - spark-master
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.worker.Worker
+      - spark://spark-master:7077
+      - --cores
+      - ${BD04_CORES_PER_EXECUTOR:-4}
+      - --memory
+      - ${BD04_EXECUTOR_MEMORY_GB:-8}g
+    cpus: "${BD04_CORES_PER_EXECUTOR:-4}"
+    mem_limit: "${BD04_WORKER_MEM_LIMIT:-9728m}"
+    # For target profile throttling, set BD04_BLOCK_DEVICE (e.g. /dev/nvme0n1)
+    # and run with docker-compose.throttle.yml override or uncomment blkio_config:
+    # blkio_config:
+    #   device_read_bps:
+    #     - path: ${BD04_BLOCK_DEVICE:-/dev/sda}
+    #       rate: ${BD04_READ_BPS:-209715200}
+    #   device_write_bps:
+    #     - path: ${BD04_BLOCK_DEVICE:-/dev/sda}
+    #       rate: ${BD04_WRITE_BPS:-125829120}
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - SPARK_WORKER_CORES=${BD04_CORES_PER_EXECUTOR:-4}
+      - SPARK_WORKER_MEMORY=${BD04_EXECUTOR_MEMORY_GB:-8}g
+      - BD04_HW_ID=${BD04_HW_ID:-source}
+      - BD04_ALLOC_ID=${BD04_ALLOC_ID:-S1}
+    volumes:
+      - ../data/parquet:/data/parquet:ro
+      - ../data/spark-events:/tmp/spark-events
+    networks:
+      - bd04-net
+
+  driver:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    depends_on:
+      - spark-master
+      - spark-worker
+    environment:
+      - SPARK_MASTER_URL=spark://spark-master:7077
+      - BD04_HW_ID=${BD04_HW_ID:-source}
+      - BD04_ALLOC_ID=${BD04_ALLOC_ID:-S1}
+    volumes:
+      - ../data:/workspace/data
+      - ../results:/workspace/results
+      - ../data/parquet:/data/parquet:ro
+      - ../data/spark-events:/tmp/spark-events
+    networks:
+      - bd04-net
+    profiles:
+      - driver
+
+networks:
+  bd04-net:
+    driver: bridge

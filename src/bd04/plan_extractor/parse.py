@@ -1,0 +1,200 @@
+"""Spark physical plan parsing and normalization (ARCHITECTURE.md §1.2)."""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from bd04.common.ids import make_plan_id
+
+_EXPR_ID_RE = re.compile(r"#\d+")
+_PLAN_ID_RE = re.compile(r"\bplan_id=\d+\b")
+_WS_RE = re.compile(r"\s+")
+_TABLE_SCAN_RE = re.compile(r"\b(?:FileScan\s+\w+|Scan\s+\w+|Relation)\s+([a-zA-Z0-9_]+\.[a-zA-Z0-9_]+|[a-zA-Z0-9_]+)")
+
+
+def normalize_node_text(text: str) -> str:
+    """Remove expression IDs (#123, plan_id=45) and collapse whitespace."""
+    cleaned = _EXPR_ID_RE.sub("", text)
+    cleaned = _PLAN_ID_RE.sub("", cleaned)
+    cleaned = _WS_RE.sub(" ", cleaned).strip()
+    return cleaned
+
+
+def compute_normalized_plan_string(nodes: list[dict[str, Any]]) -> str:
+    """Pre-order join of 'depth|text' from a post-order node list."""
+    if not nodes:
+        raise ValueError("Cannot compute normalized plan string from empty node list")
+    root_idx = len(nodes) - 1
+    lines: list[str] = []
+
+    def _visit(idx: int, depth: int) -> None:
+        node = nodes[idx]
+        lines.append(f"{depth}|{node['text']}")
+        for child_idx in node.get("children", []):
+            _visit(child_idx, depth + 1)
+
+    _visit(root_idx, 0)
+    return "\n".join(lines)
+
+
+def plan_id_from_nodes(nodes: list[dict[str, Any]]) -> str:
+    return make_plan_id(compute_normalized_plan_string(nodes))
+
+
+def _extract_tables_from_text(op: str, text: str) -> list[str]:
+    if "Scan" not in op and "Relation" not in op:
+        return []
+    m = _TABLE_SCAN_RE.search(text)
+    if not m:
+        return []
+    raw = m.group(1)
+    # Keep unqualified table name if db-qualified
+    return [raw.split(".")[-1].lower()]
+
+
+def _safe_stats(plan_node) -> tuple[float, float]:
+    """Read est_rows and est_bytes from logicalLink().get().stats() when defined, else -1."""
+    try:
+        link_opt = plan_node.logicalLink()
+        if link_opt is not None and link_opt.isDefined():
+            stats = link_opt.get().stats()
+            est_bytes = float(stats.sizeInBytes()) if stats.sizeInBytes() is not None else -1.0
+            row_opt = stats.rowCount()
+            est_rows = float(row_opt.get()) if row_opt is not None and row_opt.isDefined() else -1.0
+            return est_rows, est_bytes
+    except Exception:
+        pass
+    return -1.0, -1.0
+
+
+def unwrap_pre_execution_plan(executed_plan):
+    """If root is AdaptiveSparkPlanExec, return inputPlan() (known at selection time)."""
+    try:
+        if executed_plan.nodeName() == "AdaptiveSparkPlanExec":
+            return executed_plan.inputPlan()
+    except Exception:
+        pass
+    return executed_plan
+
+
+def parse_jvm_plan(plan_root, use_pre_exec: bool = True) -> list[dict[str, Any]]:
+    """Parse a PySpark JVM SparkPlan into a post-order list of node dicts."""
+    root = unwrap_pre_execution_plan(plan_root) if use_pre_exec else plan_root
+    nodes: list[dict[str, Any]] = []
+
+    def _scala_seq_to_list(seq) -> list[Any]:
+        if seq is None:
+            return []
+        try:
+            it = seq.iterator()
+            out = []
+            while it.hasNext():
+                out.append(it.next())
+            return out
+        except Exception:
+            return []
+
+    def _visit(jvm_node) -> int:
+        child_indices: list[int] = []
+        for child in _scala_seq_to_list(jvm_node.children()):
+            child_indices.append(_visit(child))
+        try:
+            subq_seq = jvm_node.subqueries()
+            for sq in _scala_seq_to_list(subq_seq):
+                child_indices.append(_visit(sq))
+        except Exception:
+            pass
+
+        op = str(jvm_node.nodeName())
+        raw_text = str(jvm_node.simpleString(100))
+        text = normalize_node_text(raw_text)
+        est_rows, est_bytes = _safe_stats(jvm_node)
+        tables = _extract_tables_from_text(op, raw_text)
+        idx = len(nodes)
+        nodes.append(
+            {
+                "idx": idx,
+                "op": op,
+                "text": text,
+                "children": child_indices,
+                "est_rows": est_rows,
+                "est_bytes": est_bytes,
+                "tables": tables,
+            }
+        )
+        return idx
+
+    _visit(root)
+    return nodes
+
+
+def parse_spark_dataframe(df, use_pre_exec: bool = True) -> tuple[str, list[dict[str, Any]]]:
+    """Return (plan_id, nodes) for a PySpark DataFrame without executing it."""
+    qe = df._jdf.queryExecution()
+    executed = qe.executedPlan()
+    nodes = parse_jvm_plan(executed, use_pre_exec=use_pre_exec)
+    return plan_id_from_nodes(nodes), nodes
+
+
+def build_resources_dict(
+    hw_cfg: dict[str, Any],
+    alloc_id: str,
+    data_size_gb: float = 0.0,
+    measured_hw: dict[str, float] | None = None,
+) -> dict[str, float]:
+    """Build the 12-key resources dict matching features.yaml:res_order."""
+    alloc = hw_cfg["allocations"][alloc_id]
+    storage = hw_cfg["storage"]
+    network = hw_cfg["network"]
+    total_cores = alloc["num_executors"] * alloc["cores_per_executor"]
+    total_mem = alloc["num_executors"] * alloc["executor_memory_gb"]
+    read_mbps = (measured_hw or {}).get("disk_read_mbps", storage["read_mbps"])
+    write_mbps = (measured_hw or {}).get("disk_write_mbps", storage["write_mbps"])
+    return {
+        "num_executors": float(alloc["num_executors"]),
+        "cores_per_executor": float(alloc["cores_per_executor"]),
+        "executor_memory_gb": float(alloc["executor_memory_gb"]),
+        "driver_memory_gb": float(hw_cfg["driver_memory_gb"]),
+        "total_cores": float(total_cores),
+        "total_executor_memory_gb": float(total_mem),
+        "disk_read_mbps": float(read_mbps),
+        "disk_write_mbps": float(write_mbps),
+        "net_gbps": float(network["gbps"]),
+        "storage_is_nvme": 1.0 if storage["tier"].lower() == "nvme" else 0.0,
+        "shuffle_partitions": float(alloc["shuffle_partitions"]),
+        "data_size_gb": float(data_size_gb),
+    }
+
+
+def build_plan_record(
+    *,
+    query_uid: str,
+    dataset: str,
+    sf: int,
+    query_id: str,
+    template_id: str,
+    variant: int,
+    plan_id: str,
+    hintset_aliases: list[str],
+    is_default: bool,
+    hw_id: str,
+    alloc_id: str,
+    resources: dict[str, float],
+    nodes: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Build a plans.jsonl object matching DATA_AND_SCHEMAS.md §4."""
+    return {
+        "query_uid": query_uid,
+        "dataset": dataset,
+        "sf": sf,
+        "query_id": query_id,
+        "template_id": template_id,
+        "variant": variant,
+        "plan_id": plan_id,
+        "hintset_aliases": sorted(hintset_aliases),
+        "is_default": is_default,
+        "hw_id": hw_id,
+        "alloc_id": alloc_id,
+        "resources": resources,
+        "nodes": nodes,
+    }
