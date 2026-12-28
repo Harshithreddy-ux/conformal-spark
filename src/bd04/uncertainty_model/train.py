@@ -21,8 +21,10 @@ def build_quantile_model(feat_cfg: dict[str, Any], model_cfg: dict[str, Any]) ->
     data_emb_dim = int(model_cfg["data_ae"]["dims"][-1])
     encoder = RAALEncoder(
         sem_dim=w2v_dim,
+        op_dim=len(feat_cfg["op_vocab"]),
         max_nodes=int(feat_cfg["max_nodes"]),
-        node_stats_dim=2 + data_emb_dim,
+        node_stats_dim=4 + data_emb_dim,
+        plan_joins_dim=len(feat_cfg["join_ops"]),
         res_dim=len(feat_cfg["res_order"]),
         lstm_hidden=int(enc_cfg["lstm_hidden"]),
         attn_dim=int(enc_cfg["attn_dim"]),
@@ -55,9 +57,11 @@ def train_quantile_member(
     model_cfg: dict[str, Any],
     seed: int = 2026,
     max_epochs_override: int | None = None,
+    train_is_censored: np.ndarray | None = None,
+    val_is_censored: np.ndarray | None = None,
     device: str = "cpu",
 ) -> dict[str, Any]:
-    """Train a single quantile ensemble member using mean pinball loss; early stop on val pinball."""
+    """Train a single quantile ensemble member using (censored) mean pinball loss; early stop on val pinball."""
     set_seed(seed)
     tr_cfg = model_cfg["train"]
     quantiles = tuple(float(q) for q in model_cfg["ensemble"]["quantiles"])
@@ -77,6 +81,8 @@ def train_quantile_member(
         if val_actual_s is not None
         else None
     )
+    cens_tr = torch.from_numpy(np.asarray(train_is_censored, dtype=bool)).to(device) if train_is_censored is not None else None
+    cens_va = torch.from_numpy(np.asarray(val_is_censored, dtype=bool)).to(device) if val_is_censored is not None else None
     n_train = y_train_log.size(0)
     best_val = float("inf")
     best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -90,9 +96,10 @@ def train_quantile_member(
             idx = perm[start : start + batch_size]
             mb = {k: v[idx].to(device) for k, v in train_batch.items()}
             yb = y_train_log[idx]
+            cb = cens_tr[idx] if cens_tr is not None else None
             opt.zero_grad()
             q05, q50, q95 = model(**mb)
-            loss = mean_pinball_loss(yb, q05, q50, q95, quantiles=quantiles)
+            loss = mean_pinball_loss(yb, q05, q50, q95, quantiles=quantiles, is_censored=cb)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
             opt.step()
@@ -100,10 +107,16 @@ def train_quantile_member(
         epochs_run = epoch
         if val_batch is not None and y_val_log is not None:
             vb = {k: v.to(device) for k, v in val_batch.items()}
-            metric = _eval_pinball(model, vb, y_val_log, quantiles)
+            model.eval()
+            with torch.no_grad():
+                vq05, vq50, vq95 = model(**vb)
+                metric = float(mean_pinball_loss(y_val_log, vq05, vq50, vq95, quantiles=quantiles, is_censored=cens_va).item())
         else:
             tb = {k: v.to(device) for k, v in train_batch.items()}
-            metric = _eval_pinball(model, tb, y_train_log, quantiles)
+            model.eval()
+            with torch.no_grad():
+                tq05, tq50, tq95 = model(**tb)
+                metric = float(mean_pinball_loss(y_train_log, tq05, tq50, tq95, quantiles=quantiles, is_censored=cens_tr).item())
 
         if metric < best_val:
             best_val = metric

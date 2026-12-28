@@ -1,19 +1,42 @@
-"""Unit tests for latency regression rule and statistical tests (T5.4)."""
+"""Unit tests for latency regression post-pass, failure counting, and statistical tests (T5.4 + audit fix)."""
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
-from bd04.metrics.latency import is_regression, summarize_workload_latency
+from bd04.metrics.latency import (
+    apply_per_query_regression_flags,
+    count_failed_selections,
+    is_regression,
+    summarize_workload_latency,
+)
 from bd04.metrics.stats_tests import holm_correct, paired_wilcoxon_test
 
 
 def test_regression_requires_both_ratio_and_delta() -> None:
-    # 1.2s vs 1.0s => ratio 1.20 (>1.10) BUT delta 0.2s (<=1.0s) => False
     assert is_regression(1.2, 1.0) is False
-    # 12.0s vs 10.0s => ratio 1.20 (>1.10) AND delta 2.0s (>1.0s) => True
     assert is_regression(12.0, 10.0) is True
-    # 21.5s vs 20.0s => ratio 1.075 (<=1.10) AND delta 1.5s (>1.0s) => False
     assert is_regression(21.5, 20.0) is False
+
+
+def test_catalyst_aqe_noisy_spike_is_never_a_regression() -> None:
+    """Reproduces the q21 audit bug: run 2 spiked to 8.17s while median is 3.66s."""
+    rows = [
+        # catalyst_aqe (default plan) with one huge noisy spike
+        {"hw_id": "target", "method": "catalyst_aqe", "rule": "default", "K": 0, "rep": 0, "query_uid": "tpch-sf1-q21-v0", "chosen_plan_id": "def_pid", "default_plan_id": "def_pid", "run_idx": 0, "latency_s": 3.53, "default_median_s": 0.0, "is_regression": False, "status": "ok"},
+        {"hw_id": "target", "method": "catalyst_aqe", "rule": "default", "K": 0, "rep": 0, "query_uid": "tpch-sf1-q21-v0", "chosen_plan_id": "def_pid", "default_plan_id": "def_pid", "run_idx": 1, "latency_s": 3.66, "default_median_s": 0.0, "is_regression": False, "status": "ok"},
+        {"hw_id": "target", "method": "catalyst_aqe", "rule": "default", "K": 0, "rep": 0, "query_uid": "tpch-sf1-q21-v0", "chosen_plan_id": "def_pid", "default_plan_id": "def_pid", "run_idx": 2, "latency_s": 8.17, "default_median_s": 0.0, "is_regression": False, "status": "ok"},
+        # Another method picking a genuinely slow plan (median 9.0s vs 3.66s)
+        {"hw_id": "target", "method": "li2024", "rule": "median", "K": 0, "rep": 0, "query_uid": "tpch-sf1-q21-v0", "chosen_plan_id": "slow_pid", "default_plan_id": "def_pid", "run_idx": 0, "latency_s": 8.90, "default_median_s": 0.0, "is_regression": False, "status": "ok"},
+        {"hw_id": "target", "method": "li2024", "rule": "median", "K": 0, "rep": 0, "query_uid": "tpch-sf1-q21-v0", "chosen_plan_id": "slow_pid", "default_plan_id": "def_pid", "run_idx": 1, "latency_s": 9.00, "default_median_s": 0.0, "is_regression": False, "status": "ok"},
+        {"hw_id": "target", "method": "li2024", "rule": "median", "K": 0, "rep": 0, "query_uid": "tpch-sf1-q21-v0", "chosen_plan_id": "slow_pid", "default_plan_id": "def_pid", "run_idx": 2, "latency_s": 9.20, "default_median_s": 0.0, "is_regression": False, "status": "ok"},
+        # A method selecting a failed plan
+        {"hw_id": "target", "method": "bad_sel", "rule": "median", "K": 0, "rep": 0, "query_uid": "tpch-sf1-q5-v0", "chosen_plan_id": "oom_pid", "default_plan_id": "def5_pid", "run_idx": 0, "latency_s": 2.40, "default_median_s": 1.50, "is_regression": False, "status": "failed"},
+    ]
+    df = apply_per_query_regression_flags(pd.DataFrame(rows), ratio=1.10, min_delta_s=1.0)
+    assert bool(df[df["method"] == "catalyst_aqe"]["is_regression"].any()) is False
+    assert bool(df[df["method"] == "li2024"]["is_regression"].all()) is True
+    assert count_failed_selections(df) == 1
 
 
 def test_workload_latency_summary() -> None:

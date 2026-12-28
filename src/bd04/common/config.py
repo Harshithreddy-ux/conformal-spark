@@ -94,7 +94,9 @@ def _validate_hw(data: Any, path: str) -> dict[str, Any]:
 
 def _validate_features(data: Any, path: str) -> dict[str, Any]:
     d = _check_exact_keys(
-        data, {"res_order", "res_max", "max_nodes", "max_log_rows", "max_log_bytes"}, path
+        data,
+        {"res_order", "res_max", "max_nodes", "max_log_rows", "max_log_bytes", "join_ops", "op_vocab"},
+        path,
     )
     if not isinstance(d["res_order"], list) or len(d["res_order"]) != 12:
         raise ConfigError(f"{path}: res_order must be a list of length 12")
@@ -107,6 +109,9 @@ def _validate_features(data: Any, path: str) -> dict[str, Any]:
     for k in ("max_nodes", "max_log_rows", "max_log_bytes"):
         if not _is_int(d[k]) or d[k] <= 0:
             raise ConfigError(f"{path}.{k}: must be a positive int")
+    for k in ("join_ops", "op_vocab"):
+        if not isinstance(d[k], list) or not d[k] or not all(isinstance(x, str) and x for x in d[k]):
+            raise ConfigError(f"{path}.{k}: must be a non-empty list of strings")
     return d
 
 

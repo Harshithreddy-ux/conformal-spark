@@ -42,27 +42,11 @@ class QuantileCostModel(nn.Module):
         self.encoder = encoder
         self.head = head or QuantileHead(emb_dim=encoder.emb_dim)
 
-    def encode(
-        self,
-        node_sem: torch.Tensor,
-        node_struct: torch.Tensor,
-        node_stats: torch.Tensor,
-        res: torch.Tensor,
-        mask: torch.Tensor,
-        root_idx: torch.Tensor,
-    ) -> torch.Tensor:
-        return self.encoder(node_sem, node_struct, node_stats, res, mask, root_idx)
+    def encode(self, **kwargs) -> torch.Tensor:
+        return self.encoder(**kwargs)
 
-    def forward(
-        self,
-        node_sem: torch.Tensor,
-        node_struct: torch.Tensor,
-        node_stats: torch.Tensor,
-        res: torch.Tensor,
-        mask: torch.Tensor,
-        root_idx: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        emb = self.encode(node_sem, node_struct, node_stats, res, mask, root_idx)
+    def forward(self, **kwargs) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        emb = self.encode(**kwargs)
         return self.head(emb)
 
 

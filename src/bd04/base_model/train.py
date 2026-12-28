@@ -34,8 +34,10 @@ def build_base_model(feat_cfg: dict[str, Any], model_cfg: dict[str, Any]) -> Bas
     data_emb_dim = int(model_cfg["data_ae"]["dims"][-1])
     encoder = RAALEncoder(
         sem_dim=w2v_dim,
+        op_dim=len(feat_cfg["op_vocab"]),
         max_nodes=int(feat_cfg["max_nodes"]),
-        node_stats_dim=2 + data_emb_dim,
+        node_stats_dim=4 + data_emb_dim,
+        plan_joins_dim=len(feat_cfg["join_ops"]),
         res_dim=len(feat_cfg["res_order"]),
         lstm_hidden=int(enc_cfg["lstm_hidden"]),
         attn_dim=int(enc_cfg["attn_dim"]),
@@ -107,6 +109,19 @@ def _eval_median_qerror(model: BaseCostModel, batch: dict[str, torch.Tensor], ac
     return float(np.percentile(q_error(pred_s, actual_s), 50, method="linear"))
 
 
+def censored_mse_loss(
+    pred: torch.Tensor,
+    target: torch.Tensor,
+    is_censored: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """MSE for uncensored rows; lower-bound hinge MSE for timeout-censored rows."""
+    if is_censored is None:
+        return torch.mean((pred - target) ** 2)
+    uncens = ~is_censored
+    err = torch.where(uncens, pred - target, torch.clamp(target - pred, min=0.0))
+    return torch.mean(err ** 2)
+
+
 def train_base_model(
     model: BaseCostModel,
     train_batch: dict[str, torch.Tensor],
@@ -117,9 +132,10 @@ def train_base_model(
     model_cfg: dict[str, Any],
     seed: int = 2026,
     max_epochs_override: int | None = None,
+    train_is_censored: np.ndarray | None = None,
     device: str = "cpu",
 ) -> dict[str, Any]:
-    """Train BaseCostModel with MSE on ln(latency_s), AdamW, grad clipping, and early stopping."""
+    """Train BaseCostModel with (censored) MSE on ln(latency_s), AdamW, grad clipping, and early stopping."""
     set_seed(seed)
     tr_cfg = model_cfg["train"]
     lr = float(tr_cfg["lr"])
@@ -131,9 +147,13 @@ def train_base_model(
 
     model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
-    loss_fn = nn.MSELoss()
 
     y_train_log = torch.from_numpy(np.log(np.maximum(train_actual_s, 0.001)).astype(np.float32)).to(device)
+    cens_t = (
+        torch.from_numpy(np.asarray(train_is_censored, dtype=bool)).to(device)
+        if train_is_censored is not None
+        else None
+    )
     n_train = y_train_log.size(0)
     best_val = float("inf")
     best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -149,9 +169,10 @@ def train_base_model(
             idx = perm[start : start + batch_size]
             mb = {k: v[idx].to(device) for k, v in train_batch.items()}
             yb = y_train_log[idx]
+            cb = cens_t[idx] if cens_t is not None else None
             opt.zero_grad()
             pred = model(**mb)
-            loss = loss_fn(pred, yb)
+            loss = censored_mse_loss(pred, yb, cb)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
             opt.step()

@@ -15,3 +15,33 @@ res_max: [8, 8, 32, 16, 32, 128, 4000, 3000, 25, 1, 512, 20]
 max_nodes: 256
 max_log_rows: 23
 max_log_bytes: 30
+join_ops:
+  - BroadcastHashJoin
+  - SortMergeJoin
+  - ShuffledHashJoin
+  - BroadcastNestedLoopJoin
+  - CartesianProduct
+op_vocab:
+  - BroadcastHashJoin
+  - SortMergeJoin
+  - ShuffledHashJoin
+  - BroadcastNestedLoopJoin
+  - CartesianProduct
+  - FileScan
+  - Filter
+  - Project
+  - HashAggregate
+  - SortAggregate
+  - ObjectHashAggregate
+  - Sort
+  - Exchange
+  - BroadcastExchange
+  - SubqueryBroadcast
+  - Window
+  - Expand
+  - Union
+  - TakeOrderedAndProject
+  - CollectLimit
+  - GlobalLimit
+  - LocalLimit
+  - Other

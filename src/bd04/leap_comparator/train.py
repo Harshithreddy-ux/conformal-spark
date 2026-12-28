@@ -20,8 +20,10 @@ def build_leap_model(feat_cfg: dict[str, Any], model_cfg: dict[str, Any]) -> LEA
     data_emb_dim = int(model_cfg["data_ae"]["dims"][-1])
     encoder = RAALEncoder(
         sem_dim=w2v_dim,
+        op_dim=len(feat_cfg["op_vocab"]),
         max_nodes=int(feat_cfg["max_nodes"]),
-        node_stats_dim=2 + data_emb_dim,
+        node_stats_dim=4 + data_emb_dim,
+        plan_joins_dim=len(feat_cfg["join_ops"]),
         res_dim=len(feat_cfg["res_order"]),
         lstm_hidden=int(enc_cfg["lstm_hidden"]),
         attn_dim=int(enc_cfg["attn_dim"]),
