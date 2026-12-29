@@ -52,12 +52,23 @@ def _extract_tables_from_text(op: str, text: str) -> list[str]:
     return [raw.split(".")[-1].lower()]
 
 
-def _safe_stats(plan_node) -> tuple[float, float]:
-    """Read est_rows and est_bytes from logicalLink().get().stats() when defined, else -1."""
+def _safe_stats(plan_node, *, force_cbo: bool = False, visited_lps: list[Any] | None = None) -> tuple[float, float]:
+    """Read est_rows and est_bytes from logicalLink().get().stats() when defined, else -1.
+
+    When `force_cbo=True`, caller has temporarily set `spark.sql.cbo.enabled=true` so
+    Catalyst populates `rowCount()` from ANALYZE TABLE statistics without altering the
+    already-built physical plan. Visited logical plans are recorded so their stats cache
+    can be invalidated after restoring `spark.sql.cbo.enabled`.
+    """
     try:
         link_opt = plan_node.logicalLink()
         if link_opt is not None and link_opt.isDefined():
-            stats = link_opt.get().stats()
+            lp = link_opt.get()
+            if force_cbo:
+                lp.invalidateStatsCache()
+                if visited_lps is not None:
+                    visited_lps.append(lp)
+            stats = lp.stats()
             est_bytes = float(stats.sizeInBytes()) if stats.sizeInBytes() is not None else -1.0
             row_opt = stats.rowCount()
             est_rows = float(row_opt.get()) if row_opt is not None and row_opt.isDefined() else -1.0
@@ -89,10 +100,32 @@ def unwrap_final_execution_plan(executed_plan):
     return executed_plan
 
 
-def parse_jvm_plan(plan_root, use_pre_exec: bool = True) -> list[dict[str, Any]]:
-    """Parse a PySpark JVM SparkPlan into a post-order list of node dicts."""
+def parse_jvm_plan(plan_root, use_pre_exec: bool = True, jvm=None) -> list[dict[str, Any]]:
+    """Parse a PySpark JVM SparkPlan into a post-order list of node dicts.
+
+    When `jvm` is provided (from `df.sparkSession._jvm`), temporarily sets
+    `spark.sql.cbo.enabled=true` solely while reading `logicalLink().get().stats()`
+    so `est_rows` is computed from Hive ANALYZE TABLE statistics without altering
+    the physical plan. Restores the prior setting and clears visited logical-plan
+    stats caches in a `finally:` block.
+    """
     root = unwrap_pre_execution_plan(plan_root) if use_pre_exec else unwrap_final_execution_plan(plan_root)
     nodes: list[dict[str, Any]] = []
+    visited_lps: list[Any] = []
+    sql_conf = None
+    old_cbo: str | None = None
+    force_cbo = False
+    if jvm is not None:
+        try:
+            sql_conf = jvm.org.apache.spark.sql.internal.SQLConf.get()
+            old_cbo = str(sql_conf.getConfString("spark.sql.cbo.enabled"))
+            if old_cbo.lower() != "true":
+                sql_conf.setConfString("spark.sql.cbo.enabled", "true")
+                force_cbo = True
+        except Exception:
+            sql_conf = None
+            old_cbo = None
+            force_cbo = False
 
     def _scala_seq_to_list(seq) -> list[Any]:
         if seq is None:
@@ -120,7 +153,7 @@ def parse_jvm_plan(plan_root, use_pre_exec: bool = True) -> list[dict[str, Any]]
         op = str(jvm_node.nodeName())
         raw_text = str(jvm_node.simpleString(100))
         text = normalize_node_text(raw_text)
-        est_rows, est_bytes = _safe_stats(jvm_node)
+        est_rows, est_bytes = _safe_stats(jvm_node, force_cbo=force_cbo, visited_lps=visited_lps)
         tables = _extract_tables_from_text(op, raw_text)
         idx = len(nodes)
         nodes.append(
@@ -136,7 +169,19 @@ def parse_jvm_plan(plan_root, use_pre_exec: bool = True) -> list[dict[str, Any]]
         )
         return idx
 
-    _visit(root)
+    try:
+        _visit(root)
+    finally:
+        if sql_conf is not None and old_cbo is not None and force_cbo:
+            try:
+                sql_conf.setConfString("spark.sql.cbo.enabled", old_cbo)
+            except Exception:
+                pass
+            for lp in visited_lps:
+                try:
+                    lp.invalidateStatsCache()
+                except Exception:
+                    pass
     return nodes
 
 
@@ -144,7 +189,12 @@ def parse_spark_dataframe(df, use_pre_exec: bool = True) -> tuple[str, list[dict
     """Return (plan_id, nodes) for a PySpark DataFrame without executing it."""
     qe = df._jdf.queryExecution()
     executed = qe.executedPlan()
-    nodes = parse_jvm_plan(executed, use_pre_exec=use_pre_exec)
+    jvm = None
+    try:
+        jvm = df.sparkSession._jvm
+    except Exception:
+        pass
+    nodes = parse_jvm_plan(executed, use_pre_exec=use_pre_exec, jvm=jvm)
     return plan_id_from_nodes(nodes), nodes
 
 

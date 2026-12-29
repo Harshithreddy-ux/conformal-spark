@@ -101,8 +101,14 @@ def generate_candidates_for_query(
             if hs_name not in rec["hintset_aliases"]:
                 rec["hintset_aliases"].append(hs_name)
                 rec["hintset_aliases"].sort()
+            # Keep the node stats list with fewer missing est_rows without changing primary_hintset
+            old_miss = sum(1 for n in rec["nodes"] if float(n.get("est_rows", -1.0)) < 0)
+            new_miss = sum(1 for n in nodes if float(n.get("est_rows", -1.0)) < 0)
+            if new_miss < old_miss:
+                rec["nodes"] = nodes
             if is_def:
                 rec["is_default"] = True
+                primary_hintset[plan_id] = hs_name
         else:
             by_plan_id[plan_id] = build_plan_record(
                 query_uid=query_uid,
