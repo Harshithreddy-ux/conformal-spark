@@ -272,16 +272,17 @@ def build_bundle() -> dict[str, Any]:
             },
             "target": {
                 "alloc_id": "T1_dev",
-                "spec": "2 executors × 1.0 GB RAM, 1 core each (constrained profile)",
+                "spec": "2 executors × 1.0 GB RAM, 1 core each, shuffle_partitions=16 (unthrottled laptop profile)",
                 "runs": int(len(tgt_runs)),
                 "status_counts": {k: int(v) for k, v in tgt_runs["status"].value_counts().to_dict().items()},
                 "median_latency_s": _clean_num(tgt_med, 3),
             },
             "target_over_source_ratio": _clean_num(tgt_med / src_med, 2),
             "honest_notes": [
+                "Target/source median latency ratio is below the T1.7 >= 1.3x gate because T1_dev ran unthrottled on the same laptop CPU with shuffle_partitions=16 vs 32.",
                 "TPC-H SF1 v0 alone yields 4–5 calibration queries per fold (calib_pool); K=5, 10, 20 therefore share effective K=4–5 with guarantee=false.",
-                "With n=22 TPC-H templates, Wilcoxon/Holm tests are underpowered (p_holm >= 0.54); TPC-DS (99 templates) and JOB (33 templates) are next.",
-                "Docker profiles run on the same physical CPU (resource-constrained hardware profiles, not two physical clusters).",
+                "exp4 replays recorded runs.parquet latencies with real measured inference selection_ms (not yet a live interleaved re-execution sweep).",
+                "Spark 3.5.3 omits est_rows on 85.0% of plan nodes (88.5% of join nodes); est_bytes is missing on 1.0% (0.0% of join nodes).",
             ],
         },
         "kpis": {

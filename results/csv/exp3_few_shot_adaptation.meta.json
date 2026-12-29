@@ -1,88 +1,120 @@
 {
-  "run_id": "tpch-sf1-20261227T091417Z",
-  "timestamp_utc": "2026-12-27T09:14:17Z",
-  "dataset": "tpch_sf1_v0",
+  "run_id": "tpch-sf1-fixed-20261229T153731Z",
+  "timestamp_utc": "2026-12-29T15:37:31Z",
+  "dataset": "tpch_sf1_v0_fixed",
+  "missing_stats": {
+    "total_nodes": 3961,
+    "missing_est_rows": 3368,
+    "missing_est_rows_pct": 85.0,
+    "missing_est_bytes": 40,
+    "missing_est_bytes_pct": 1.0,
+    "join_nodes": 582,
+    "join_missing_est_rows": 515,
+    "join_missing_est_rows_pct": 88.5,
+    "join_missing_est_bytes": 0,
+    "join_missing_est_bytes_pct": 0.0
+  },
   "inputs": {
-    "data\\processed\\plans.jsonl": "976a8fdc1438767e4fa65af39f57c527bb608fe2a664014be5653c880cda9c68",
-    "data\\processed\\runs.parquet": "7d26d0c20e8f52d11e79271706afbf74b74b1f01baae7dd0861ce4e968c849c7",
+    "data\\processed\\plans.jsonl": "b43bf375c63f6fff96942481f502864987a1f3159c9750846ceb321cc911b857",
+    "data\\processed\\runs.parquet": "a0d170cd62c68a603c0558176d736b2eedf2ec1cf3de528b1bf8d2d20e84176d",
     "data\\processed\\splits.csv": "195a9524649a36b4124d95399a1235e1c6e80dc4de25cf848680a322107af70d"
   },
   "effective_ks_note": "SF1 v0 only has 4-5 calib_pool queries per fold",
-  "effective_ks": [
+  "adapt_audit": [
     {
       "fold": 0,
-      "requested_K": 5,
-      "effective_K": 5
-    },
-    {
-      "fold": 0,
-      "requested_K": 10,
-      "effective_K": 5
-    },
-    {
-      "fold": 0,
-      "requested_K": 20,
-      "effective_K": 5
+      "effective_K": 5,
+      "calib_plans": 20,
+      "qhat_src": -0.0368,
+      "affine_a": -0.488,
+      "affine_b": 1.087,
+      "affine_qhat_T": 1.3177,
+      "affine_guarantee": false,
+      "head_qhat_T": 1.0979,
+      "head_guarantee": false,
+      "head_l2_deltas": [
+        0.64392,
+        0.49905,
+        0.45706,
+        0.45375,
+        0.44548
+      ]
     },
     {
       "fold": 1,
-      "requested_K": 5,
-      "effective_K": 4
-    },
-    {
-      "fold": 1,
-      "requested_K": 10,
-      "effective_K": 4
-    },
-    {
-      "fold": 1,
-      "requested_K": 20,
-      "effective_K": 4
-    },
-    {
-      "fold": 2,
-      "requested_K": 5,
-      "effective_K": 4
-    },
-    {
-      "fold": 2,
-      "requested_K": 10,
-      "effective_K": 4
+      "effective_K": 4,
+      "calib_plans": 17,
+      "qhat_src": 0.3958,
+      "affine_a": -0.5379,
+      "affine_b": 1.0083,
+      "affine_qhat_T": 0.3958,
+      "affine_guarantee": false,
+      "head_qhat_T": 0.3958,
+      "head_guarantee": false,
+      "head_l2_deltas": [
+        0.44901,
+        0.48868,
+        0.46562,
+        0.43874,
+        0.41748
+      ]
     },
     {
       "fold": 2,
-      "requested_K": 20,
-      "effective_K": 4
+      "effective_K": 4,
+      "calib_plans": 13,
+      "qhat_src": 1.0492,
+      "affine_a": -0.9704,
+      "affine_b": 1.0012,
+      "affine_qhat_T": 1.0492,
+      "affine_guarantee": false,
+      "head_qhat_T": 1.0492,
+      "head_guarantee": false,
+      "head_l2_deltas": [
+        0.55123,
+        0.57135,
+        0.47027,
+        0.48944,
+        0.548
+      ]
     },
     {
       "fold": 3,
-      "requested_K": 5,
-      "effective_K": 4
-    },
-    {
-      "fold": 3,
-      "requested_K": 10,
-      "effective_K": 4
-    },
-    {
-      "fold": 3,
-      "requested_K": 20,
-      "effective_K": 4
-    },
-    {
-      "fold": 4,
-      "requested_K": 5,
-      "effective_K": 5
-    },
-    {
-      "fold": 4,
-      "requested_K": 10,
-      "effective_K": 5
+      "effective_K": 4,
+      "calib_plans": 18,
+      "qhat_src": 0.2454,
+      "affine_a": 0.2486,
+      "affine_b": 1.0521,
+      "affine_qhat_T": 1.8533,
+      "affine_guarantee": false,
+      "head_qhat_T": 1.1847,
+      "head_guarantee": false,
+      "head_l2_deltas": [
+        0.71258,
+        0.70399,
+        0.6522,
+        0.68941,
+        0.57768
+      ]
     },
     {
       "fold": 4,
-      "requested_K": 20,
-      "effective_K": 5
+      "effective_K": 5,
+      "calib_plans": 17,
+      "qhat_src": -0.1747,
+      "affine_a": -0.0609,
+      "affine_b": 0.9979,
+      "affine_qhat_T": 0.522,
+      "affine_guarantee": false,
+      "head_qhat_T": 0.5399,
+      "head_guarantee": false,
+      "head_l2_deltas": [
+        0.49022,
+        0.57665,
+        0.47299,
+        0.46456,
+        0.43364
+      ]
     }
   ]
 }
