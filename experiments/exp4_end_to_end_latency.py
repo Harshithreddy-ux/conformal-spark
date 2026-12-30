@@ -133,7 +133,7 @@ def execute_interleaved_query_sweep(
 
             # Assert re-applied plan_id matches selected plan_id before executing
             check_df = sess.sql(hinted_sql)
-            re_pid, _ = parse_spark_dataframe(check_df, use_pre_exec=True)
+            re_pid, _ = parse_spark_dataframe(check_df, use_pre_exec=True, extract_stats=False)
             if re_pid != chosen_pid:
                 raise RuntimeError(
                     f"Plan mismatch for {query_uid} ({method}): expected {chosen_pid}, got {re_pid} under {hs_name}"

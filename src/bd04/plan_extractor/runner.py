@@ -82,7 +82,7 @@ def execute_with_timeout(
 
     t_plan0 = time.perf_counter()
     df = spark_session.sql(sql)
-    pre_plan_id, _ = parse_spark_dataframe(df, use_pre_exec=True)
+    pre_plan_id, _ = parse_spark_dataframe(df, use_pre_exec=True, extract_stats=False)
     planning_ms = (time.perf_counter() - t_plan0) * 1000.0
 
     timer = threading.Timer(timeout_s, _cancel)
@@ -99,7 +99,7 @@ def execute_with_timeout(
             status = "timeout"
             latency_s = float(timeout_s)
         else:
-            final_plan_id, _ = parse_spark_dataframe(df, use_pre_exec=False)
+            final_plan_id, _ = parse_spark_dataframe(df, use_pre_exec=False, extract_stats=False)
             aqe_changed = final_plan_id != pre_plan_id
     except Exception:
         if timed_out.is_set():

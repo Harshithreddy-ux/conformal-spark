@@ -27,7 +27,7 @@ def test_exp4_live_sweep_executes_without_replay_and_honors_no_cache(monkeypatch
         ]
         return recs, {"plan_def": "H0_default", "plan_fast": "H2_bhj_100m"}, 12.5
 
-    def _fake_parse(_df, use_pre_exec=True):
+    def _fake_parse(_df, use_pre_exec=True, extract_stats=True):
         # Match whichever hint was injected in _FakeSess.sql
         return _df["pid"], []
 

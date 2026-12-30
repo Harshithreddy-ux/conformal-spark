@@ -27,6 +27,12 @@ def test_normalize_node_text_strips_expr_and_plan_ids() -> None:
     assert normalize_node_text(raw) == "SortMergeJoin [o_orderkey], [l_orderkey], Inner"
 
 
+def test_normalize_node_text_stabilizes_filter_ellipsis_across_expr_id_widths() -> None:
+    a = "FileScan parquet orders DataFilters: [isnotnull(o_orderdate#9), isnotnull(o_..., Format: Parquet"
+    b = "FileScan parquet orders DataFilters: [isnotnull(o_orderdate#1023), isnotnull..., Format: Parquet"
+    assert normalize_node_text(a) == normalize_node_text(b)
+
+
 def test_plan_id_deterministic_and_sensitive_to_operator() -> None:
     nodes_a = [
         {"idx": 0, "op": "FileScan", "text": "FileScan orders", "children": []},

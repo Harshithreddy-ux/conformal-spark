@@ -9,13 +9,17 @@ from bd04.common.ids import make_plan_id
 _EXPR_ID_RE = re.compile(r"#\d+")
 _PLAN_ID_RE = re.compile(r"\bplan_id=\d+\b")
 _WS_RE = re.compile(r"\s+")
+_TRUNC_FILTER_RE = re.compile(r"\b(DataFilters|PushedFilters): \[[^\]]*\.\.\.")
 _TABLE_SCAN_RE = re.compile(r"\b(?:FileScan\s+\w+|Scan\s+\w+|Relation)\s+([a-zA-Z0-9_]+\.[a-zA-Z0-9_]+|[a-zA-Z0-9_]+)")
 
 
 def normalize_node_text(text: str) -> str:
-    """Remove expression IDs (#123, plan_id=45) and collapse whitespace."""
+    """Remove expression IDs (#123, plan_id=45), stabilize Spark ellipsis truncation, and collapse whitespace."""
     cleaned = _EXPR_ID_RE.sub("", text)
     cleaned = _PLAN_ID_RE.sub("", cleaned)
+    # Spark's FileSourceScanExec abbreviates DataFilters/PushedFilters at 100 chars *before*
+    # expression IDs are stripped, so growing exprId widths shift the '...' cut point.
+    cleaned = _TRUNC_FILTER_RE.sub(r"\1: [...", cleaned)
     cleaned = _WS_RE.sub(" ", cleaned).strip()
     return cleaned
 
@@ -100,14 +104,21 @@ def unwrap_final_execution_plan(executed_plan):
     return executed_plan
 
 
-def parse_jvm_plan(plan_root, use_pre_exec: bool = True, jvm=None) -> list[dict[str, Any]]:
+def parse_jvm_plan(
+    plan_root,
+    use_pre_exec: bool = True,
+    jvm=None,
+    extract_stats: bool = True,
+) -> list[dict[str, Any]]:
     """Parse a PySpark JVM SparkPlan into a post-order list of node dicts.
 
-    When `jvm` is provided (from `df.sparkSession._jvm`), temporarily sets
-    `spark.sql.cbo.enabled=true` solely while reading `logicalLink().get().stats()`
-    so `est_rows` is computed from Hive ANALYZE TABLE statistics without altering
-    the physical plan. Restores the prior setting and clears visited logical-plan
-    stats caches in a `finally:` block.
+    When `extract_stats=True` and `jvm` is provided (from `df.sparkSession._jvm`),
+    temporarily sets `spark.sql.cbo.enabled=true` solely while reading
+    `logicalLink().get().stats()` so `est_rows` is computed from Hive ANALYZE TABLE
+    statistics without altering the physical plan. Restores the prior setting and
+    clears visited logical-plan stats caches in a `finally:` block.
+    Pass `extract_stats=False` when only `plan_id` is needed (e.g. re-apply checks
+    or post-execution `final_plan_id`) to avoid redundant stats recomputation.
     """
     root = unwrap_pre_execution_plan(plan_root) if use_pre_exec else unwrap_final_execution_plan(plan_root)
     nodes: list[dict[str, Any]] = []
@@ -115,7 +126,7 @@ def parse_jvm_plan(plan_root, use_pre_exec: bool = True, jvm=None) -> list[dict[
     sql_conf = None
     old_cbo: str | None = None
     force_cbo = False
-    if jvm is not None:
+    if extract_stats and jvm is not None:
         try:
             sql_conf = jvm.org.apache.spark.sql.internal.SQLConf.get()
             old_cbo = str(sql_conf.getConfString("spark.sql.cbo.enabled"))
@@ -153,7 +164,10 @@ def parse_jvm_plan(plan_root, use_pre_exec: bool = True, jvm=None) -> list[dict[
         op = str(jvm_node.nodeName())
         raw_text = str(jvm_node.simpleString(100))
         text = normalize_node_text(raw_text)
-        est_rows, est_bytes = _safe_stats(jvm_node, force_cbo=force_cbo, visited_lps=visited_lps)
+        if extract_stats:
+            est_rows, est_bytes = _safe_stats(jvm_node, force_cbo=force_cbo, visited_lps=visited_lps)
+        else:
+            est_rows, est_bytes = -1.0, -1.0
         tables = _extract_tables_from_text(op, raw_text)
         idx = len(nodes)
         nodes.append(
@@ -185,16 +199,21 @@ def parse_jvm_plan(plan_root, use_pre_exec: bool = True, jvm=None) -> list[dict[
     return nodes
 
 
-def parse_spark_dataframe(df, use_pre_exec: bool = True) -> tuple[str, list[dict[str, Any]]]:
+def parse_spark_dataframe(
+    df,
+    use_pre_exec: bool = True,
+    extract_stats: bool = True,
+) -> tuple[str, list[dict[str, Any]]]:
     """Return (plan_id, nodes) for a PySpark DataFrame without executing it."""
     qe = df._jdf.queryExecution()
     executed = qe.executedPlan()
     jvm = None
-    try:
-        jvm = df.sparkSession._jvm
-    except Exception:
-        pass
-    nodes = parse_jvm_plan(executed, use_pre_exec=use_pre_exec, jvm=jvm)
+    if extract_stats:
+        try:
+            jvm = df.sparkSession._jvm
+        except Exception:
+            pass
+    nodes = parse_jvm_plan(executed, use_pre_exec=use_pre_exec, jvm=jvm, extract_stats=extract_stats)
     return plan_id_from_nodes(nodes), nodes
 
 
