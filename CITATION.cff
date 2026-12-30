@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use this repository or its preliminary results, please cite it using the metadata below."
+title: "BD-04: Uncertainty-Aware Learned Cost Model with Few-Shot Hardware Adaptation"
+type: software
+authors:
+  - given-names: Pujari
+    family-names: Harshith
+  - given-names: Kaluvoyi
+    family-names: Charan Teja
+date-released: "2026-12-30"
+version: "0.1.0"
+license: Apache-2.0
+repository-code: "https://github.com/Harshithreddy-ux/conformal-spark"
+keywords:
+  - apache-spark
+  - query-optimization
+  - learned-cost-model
+  - conformal-prediction
+  - uncertainty-quantification
+  - few-shot-learning
+  - tpch
+references:
+  - type: article
+    title: "A learned cost model for big data query processing"
+    authors:
+      - given-names: Yan
+        family-names: Li
+      - given-names: Liwei
+        family-names: Wang
+      - given-names: Sheng
+        family-names: Wang
+      - given-names: Yuan
+        family-names: Sun
+      - given-names: Bolong
+        family-names: Zheng
+      - given-names: Zhiyong
+        family-names: Peng
+    journal: "Information Sciences"
+    volume: 670
+    year: 2024
+    doi: "10.1016/j.ins.2024.120650"
