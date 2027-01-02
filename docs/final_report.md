@@ -27,6 +27,8 @@ Our implementation is a **Li et al.-style baseline**, not an exact reproduction.
 
 ## 3. Methodology
 
+![BD-04 Block Diagram](../results/figures/v2/fig0_block_diagram.png)
+
 1. **Candidate Plan Extraction and Statistics Fix.** For each query, Spark Catalyst enumerates up to 6 distinct candidate physical plans by applying join-hint sets and configuration toggles while keeping `default` (Catalyst + AQE) untouched as the baseline. An early audit found that 85.0% of operator nodes were missing `est_rows` because Spark defaults to `spark.sql.cbo.enabled=false`. In `parse.py`, we temporarily enable CBO solely to read Hive `ANALYZE TABLE` row and byte estimates (invalidating cached stats and restoring the session config in `finally`). Across all 420 source plans, missing `est_rows` fell from **85.0% to 4.4%** overall (**88.5% to 0.3%** on join nodes, and **0.0%** missing `est_bytes` on join nodes). We also fixed a 100-character filter-string truncation bug in `FileSourceScanExec.simpleString` so `plan_id` hashes stay stable across sessions.
 2. **Base Point Model (`li2024`).** A post-order LSTM encoder processes plan nodes (Word2Vec text tokens, explicit one-hot operator and join-type vectors, log estimated rows/bytes, missingness flags, and autoencoder table embeddings) and combines the pooled representation with resource features. Training minimizes MSE on $\ln(\text{latency\_s})$. Failed executions are excluded from training labels but retained during evaluation and counted as selector failures; timeouts are kept as censored lower bounds.
 3. **Uncertainty Model and CQR (`ensemble_raw`, `ensemble_cqr`).** We train $M = 5$ independent quantile models with pinball loss outputting `[q05, q50, q95]` in log space, targeting 90% coverage. Split CQR computes nonconformity scores $E_i = \max(q_{05,i} - y_i, y_i - q_{95,i})$ on the held-out source validation fold and shifts intervals by $\hat{Q}$ to produce `[exp(q05 - Qhat), exp(q50), exp(q95 + Qhat)]`.
@@ -46,10 +48,10 @@ Our implementation is a **Li et al.-style baseline**, not an exact reproduction.
 - **Software Stack:** Apache Spark 3.5.3 in Docker (`cgroup v2`), Hive metastore with `ANALYZE TABLE ... FOR ALL COLUMNS`, Python 3.10.11, PyTorch 2.4.1+cpu, DuckDB generators (`D1`).
 - **Source Profile (`S1_dev`):** 2 workers × 2 cores × 1.5 GB executor memory (`shuffle_partitions=32`), no network throttling.
 - **Target Profile (`T1_slow`):** 1 worker × 1 core × 1.0 GB executor memory (`shuffle_partitions=32`, matching `S1_dev`), `tc qdisc tbf 200Mbit burst 4Mb lat 400ms` **enforced** on `eth0`. Because WSL2 resolves the repository bind-mount to `C:\` (9p/drvfs, not a block device node), Docker `blkio` caps could **not** be enforced (`R24`, `NOT APPROVED`); measured inside the worker via `fio`, sequential read was `1542.2 MB/s` and write was `1333.3 MB/s`.
-- **Primary Dataset (`TPC-H SF1`):** 22 templates × 5 substitution variants (`v0..v4`) = **110 queries** (`420` unique `(query, plan)` pairs, `1,260` runs per hardware profile with `timeout_s = 300`).
+- **Primary Dataset (`TPC-H SF1`):** 22 templates × 5 substitution variants (`v0..v4`) = **110 queries** (`420` unique `(query, plan)` pairs, `1,260` runs per profile with `timeout_s = 300`).
   - `S1_dev`: median latency **`0.986 s`** (`1,259 ok`, `1 failed`, `0 timeout`), collected in `2h 51m 38s`.
   - `T1_slow`: median latency **`1.925 s`** (`1,244 ok`, `16 failed`, `0 timeout`), collected in `4h 14m 20s`.
-  - **Measured hardware slowdown (`T1_slow / S1_dev`):** overall row median **`1.95×`**, per-query median **`2.10×`** (`min = 1.03×`, `max = 3.13×`, **100% of 110 queries slower**), and paired `(query, plan)` median **`2.01×`** (IQR `1.72×–2.37×`, **97.4% slower**). All 5 variants of `q5` (`15` runs) failed 3/3 times on `T1_slow` with genuine `java.lang.OutOfMemoryError` on `TorrentBroadcast` inside the `1g` executor while succeeding on `S1_dev`.
+  - **Measured slowdown from simulated resource and network change (`T1_slow / S1_dev`):** overall row median **`1.95×`**, per-query median **`2.10×`** (`min = 1.03×`, `max = 3.13×`, **100% of 110 queries slower**), and paired `(query, plan)` median **`2.01×`** (IQR `1.72×–2.37×`, **97.4% slower**). All 5 variants of `q5` (`15` runs) failed 3/3 times on `T1_slow` with genuine `java.lang.OutOfMemoryError` on `TorrentBroadcast` inside the `1g` executor while succeeding on `S1_dev`.
 
 ---
 
@@ -95,7 +97,7 @@ Although overall source `ensemble_cqr` coverage was `78.3%` (below the 90% targe
 | Reverse (`T1→S1`) | `few_shot_affine` | 10 | **1.576 ± 0.026** | **3.182** | +0.009 | +0.272 | **0.950 ± 0.002** | 4.194 | 100% | 0.0005 s |
 | Reverse (`T1→S1`) | `few_shot_affine` | 20 | **1.578 ± 0.000** | 3.238 | +0.006 | +0.265 | **0.930 ± 0.008** | 3.730 | 100% | 0.0011 s |
 
-Under the real `2.10×` forward shift, `zero_shot` dropped below 90% coverage (`85.7%`) and `target_only` collapsed to `58.3%` coverage with `2.041` median Q-error. Both few-shot adapters restored nominal coverage (`90.0–92.3%` at $K = 10, 20$) and narrowed intervals monotonically as $K$ increased. Under the reverse shift (`T1_slow → S1_dev`), `zero_shot` coverage collapsed to **`35.0%`**; `few_shot_affine` ($K = 10$) recovered **`95.0%`** coverage in `0.5 ms` (`p = 0.000081`, `p_holm = 0.000081`, effect size `r = -0.874`). Forward `few_shot_head` ($K = 10$) vs `zero_shot` also survived Holm correction (`p = 0.0083`, `p_holm = 0.0416`, `r = -0.628`), whereas `few_shot_affine` ($K = 10$) vs `zero_shot` did not (`p = 0.483`, `p_holm = 1.0`).
+Under the `2.10×` forward simulated resource and network change, `zero_shot` dropped below 90% coverage (`85.7%`) and `target_only` collapsed to `58.3%` coverage with `2.041` median Q-error. Both few-shot adapters restored nominal coverage (`90.0–92.3%` at $K = 10, 20$) and narrowed intervals monotonically as $K$ increased. Under the reverse change (`T1_slow → S1_dev`), `zero_shot` coverage collapsed to **`35.0%`**; `few_shot_affine` ($K = 10$) recovered **`95.0%`** coverage in `0.5 ms` (`p = 0.000081`, `p_holm = 0.000081`, effect size `r = -0.874`). Forward `few_shot_head` ($K = 10$) vs `zero_shot` also survived Holm correction (`p = 0.0083`, `p_holm = 0.0416`, `r = -0.628`), whereas `few_shot_affine` ($K = 10$) vs `zero_shot` did not (`p = 0.483`, `p_holm = 1.0`).
 
 ### 5.4 Stage 3: Live Randomized Interleaved End-to-End Latency (`exp4`)
 
@@ -113,7 +115,7 @@ Under the real `2.10×` forward shift, `zero_shot` dropped below 90% coverage (`
 | `S1_dev` | `ensemble_cqr:upper:K0` | 22.28 | 44.22 | 873.0 | **2.03** | 3.98 | 1 | 0 |
 | `S1_dev` | `leap_style:rank:K0` | 25.44 | 46.30 | 828.0 | 2.17 | 3.98 | 2 | 0 |
 
-This live test highlights an important systems trade-off. On **`T1_slow` execution time alone**, all cost-model selectors beat `catalyst_aqe` (`41.10–42.64 s` vs `46.48 s`, `p95 5.07 s` vs `5.92 s`), and **`leap_style` chose the OOM-crashing `q5-v0` plan (`1` failure, `3` regressions)** while our cost models avoided it. However, **once real candidate-planning overhead (`~0.8 s/query`, `~20.5 s` total across 22 queries) is added**, **`catalyst_aqe` wins `total_s` decisively on both `T1_slow` (`p_holm = 0.0035`) and `S1_dev` (`p_holm = 0.000003`)**. On short SF1 queries (`1–2 s` median), re-invoking Spark's planner six times costs more than the execution savings.
+This live test shows an important systems trade-off. **Overall, we do not beat default Catalyst + AQE.** Once real candidate-planning overhead (`~0.8 s/query`, `20.68 s` cumulative for `li2024` and `20.71 s` for `few_shot_affine K=10` on `T1_slow`, `21.90 s` on `S1_dev`) is included, **`catalyst_aqe` wins total end-to-end latency (`total_s`) decisively on both `T1_slow` (`46.48 s` vs `61.78–63.59 s`, `p_holm = 0.0035`) and `S1_dev` (`19.93 s` vs `43.58–46.30 s`, `p_holm = 0.000003`)**. Only if planning overhead is ignored (execution time alone on `T1_slow`) were the learned selectors lower (`41.10–42.64 s` vs `46.48 s`, `p95 5.07 s` vs `5.92 s`), and **`leap_style` chose the OOM-crashing `q5-v0` plan (`1` failure, `3` regressions)** while our cost models avoided it. On short SF1 queries (`1–2 s` median), re-running Spark's planner six times costs more than the execution savings.
 
 ### 5.5 Stage 4: Additional Uncertainty Baselines & Equal-Coverage Width
 
@@ -130,7 +132,7 @@ This live test highlights an important systems trade-off. On **`T1_slow` executi
 | `target` | `zero_shot_gbr_cqr` | 2.112 | -0.007 / +0.803 | 0.729 | 2.555 | 3.013 |
 | `target` | `mc_dropout_raw` / `cqr` | 1.770 | +0.017 / +0.528 | 0.057 / 0.874 | 0.123 / 3.084 | 3.461 |
 
-Two clear patterns stand out. First, raw MC-Dropout (`Dropout(0.1)`, $T = 30$) severely underestimates uncertainty (**`4.1%–5.7%` coverage**) and remains the widest method even after CQR (`3.35–3.46`). Second, the structural tabular GBDT baseline beats our neural ensemble in-distribution on `source` (**`1.947` vs `2.889`** equal-coverage width), but **under the `2.10×` hardware shift (`target`), our neural `ensemble_cqr` becomes the sharpest method (`2.648` vs `3.013`)** because the tabular baseline lacks resource features. Mondrian CQR tightened width on `j1_2` (1–2 joins, `91.1–91.6%` coverage) while exposing severe under-coverage on `j0` (`q1, q6`, only 10 rows).
+Two clear patterns stand out. First, raw MC-Dropout (`Dropout(0.1)`, $T = 30$) severely underestimates uncertainty (**`4.1%–5.7%` coverage**) and remains the widest method even after CQR (`3.35–3.46`). Second, the structural tabular GBDT baseline is sharper than our neural ensemble in-distribution on `source` (**`1.947` vs `2.889`** equal-coverage width), but **under the `2.10×` simulated resource and network change (`target`), our neural `ensemble_cqr` becomes the sharpest method (`2.648` vs `3.013`)** because the tabular baseline lacks resource features. Mondrian CQR tightened width on `j1_2` (1–2 joins, `91.1–91.6%` coverage) while exposing severe under-coverage on `j0` (`q1, q6`, only 10 rows).
 
 ### 5.6 Stage 5: Scale-Up Pilots (`TPC-DS SF1`, `TPC-H SF10`, `JOB`)
 
@@ -139,25 +141,25 @@ Two clear patterns stand out. First, raw MC-Dropout (`Dropout(0.1)`, $T = 30$) s
 | **TPC-H SF1** | 231.3 MB | ~10 s | ~15 s | 110 q (`1,260` runs/hw) | 4.4% (`0.3%` joins) | Actual: `2.86 h` (`S1`) + `4.24 h` (`T1`) | **Completed (primary v2)** |
 | **TPC-DS SF1** | 252.6 MB | 17.7 s | 49 s | 26 q: `1,555 s` (`306 ok / 2 timeout`, 104 plans, med `0.802 s`) | 4.7% (`1.6%` joins) | `v0` (101q): `~1.68 h` (`S1`) | **Partial (`26/101`)** — stopped at `q30` (`c_last_review_date_sk` vs `c_last_review_date`) |
 | **TPC-H SF10** | 2.33 GB | 99.7 s (`4 GB` cap + spill) | 65 s | 3 q: `320 s` (`12 ok / 3 fail`, `q3` OOM) | 0.0% (`0.0%` joins) | `v0..v4`: `~3.3 h+` (`S1`), `~8.2 h+` (`T1`) | **Piloted only** (OOM risk on `1g` `T1_slow`) |
-| **JOB (IMDB)** | 1.18 GB `.tgz` | `2.08 MB/s` (~9.6 min dl) | Not run | Not run | — | 113 multi-way joins × 2 hw | **URL probed only** (`homepages.cwi.nl` 404; working mirror `https://event.cwi.nl/da/job/imdb.tgz`) |
+| **JOB (IMDB)** | 1.18 GB `.tgz` | `2.08 MB/s` (~9.6 min dl) | Not run | Not run | — | 113 multi-way joins × 2 profiles | **Not run** (`homepages.cwi.nl` 404; working mirror `https://event.cwi.nl/da/job/imdb.tgz` probed only) |
 
 ---
 
 ## 6. Limitations
 
 1. **Single-host Docker profiles (`R18`, `R24`):** Both `S1_dev` and `T1_slow` ran on one laptop CPU, and WSL2 could not enforce `blkio` disk throttling on the `C:\` 9p mount (`fio` read `1542 MB/s`). The real `2.10×` slowdown came from CPU, memory, and `tc tbf 200Mbit`.
-2. **Primary workload scope (`R20`):** Full two-hardware evaluation used TPC-H SF1 (110 queries, 22 templates). TPC-H SF10 and JOB did not complete full runs on this 16 GB laptop, and $K = 50$ could not be tested because `calib_pool` is 20–25 queries per fold.
+2. **Primary workload scope (`R20`):** Full two-profile evaluation used TPC-H SF1 (110 queries, 22 templates). **TPC-DS SF1 is partial** (`26/101` `v0` queries on `S1_dev`, stopped at `q30`), **TPC-H SF10 is pilot only** (`3` queries on `S1_dev`), and **JOB (IMDB) was not run**. $K = 50$ could not be tested because `calib_pool` is 20–25 queries per fold.
 3. **Planning overhead dominates short SF1 queries:** Live `exp4` proved that enumerating 6 candidate plans takes `~0.8 s/query`, making total end-to-end latency slower than default Catalyst + AQE on 1–2 s SF1 queries.
 4. **Modest raw-scale $R^2$ and uneven per-template coverage:** `ensemble_cqr` achieved raw $R^2 = -0.006$ (log $R^2 = +0.269$) on `S1_dev` due to tail outliers, and 0-join templates (`tpch:1`, `tpch:6`) fell to `0%` coverage under marginal CQR.
 5. **Small validation folds:** Training curves varied sharply across folds (10–15 validation queries per fold).
-6. **In-distribution tabular baseline strength:** A lightweight structural GBDT baseline outperformed our neural model in-distribution on `source`, winning only under hardware shift (`target`).
+6. **In-distribution tabular baseline strength:** A lightweight structural GBDT baseline was sharper than our neural model in-distribution on `source`; the neural ensemble was sharper only under the simulated resource and network change (`target`).
 7. **Baseline fidelity:** Our `li2024` baseline is a Li et al.-style adaptation on Spark 3.5.3, not an exact reproduction of Li et al. (2024) on Spark 2.4.7 / SF100.
 
 ---
 
 ## 7. Conclusion
 
-On a verified `2.10×` real Spark 3.5.3 hardware shift (`S1_dev → T1_slow`), adding `est_rows` statistics and 110 query variants turned a negative-fit point baseline into a positive model (`R² = +0.150`, `COR = +0.521`). Quantile ensembles with conformal recalibration restored nominal 90% coverage across both forward (`90.0–92.3%`) and reverse (`93.0–95.0%`) hardware shifts using $K = 10$–$20$ calibration queries, far outperforming uncalibrated MC-Dropout (`4–6%` coverage) and target-only retraining (`58–64%` coverage). At the same time, our live interleaved evaluation honestly shows that candidate-plan enumeration overhead (`~0.8 s/query`) outweighs execution savings on short SF1 queries, motivating larger workloads or lower-overhead plan enumeration as future work.
+On a verified `2.10×` simulated resource and network change in Spark 3.5.3 Docker (`S1_dev → T1_slow`), adding `est_rows` statistics and 110 query variants turned a negative-fit point baseline into a positive model (`R² = +0.150`, `COR = +0.521`). Quantile ensembles with conformal recalibration restored nominal 90% coverage across both forward (`90.0–92.3%`) and reverse (`93.0–95.0%`) simulated resource and network changes using $K = 10$–$20$ calibration queries, far outperforming uncalibrated MC-Dropout (`4–6%` coverage) and target-only retraining (`58–64%` coverage). **We do not beat default Catalyst + AQE overall:** our live interleaved evaluation shows that candidate-plan enumeration overhead (`~0.8 s/query`, `20.7 s` cumulative on `T1_slow`) outweighs execution savings on short SF1 queries, motivating larger workloads or lower-overhead plan enumeration as future work.
 
 ---
 

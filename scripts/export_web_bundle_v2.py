@@ -254,7 +254,7 @@ def build_bundle() -> dict[str, Any]:
         "meta": {
             "project": "BD-04: Uncertainty-Aware Learned Cost Model with Few-Shot Hardware Adaptation",
             "mode": "REPLAY (LOCAL ONLY — VERCEL KEPT DOWN)",
-            "banner": "LOCAL REPLAY MODE — Real Apache Spark 3.5.3 v2 Executions (S1_dev → T1_slow, 2.10× shift)",
+            "banner": "LOCAL REPLAY MODE — Spark 3.5.3 v2 Executions (S1_dev → T1_slow, 2.10× simulated resource and network change)",
             "recorded_at_utc": recorded_ts,
             "exported_at_utc": utc_now_iso(),
             "spark_version": "3.5.3",
@@ -279,7 +279,7 @@ def build_bundle() -> dict[str, Any]:
                 "Per-query median T1_slow / S1_dev latency ratio is 2.10x (100% of 110 queries slower); paired (query, plan) ratio is 2.01x.",
                 "WSL2 resolved C:\\ as a 9p/drvfs mount, so blkio could not be enforced (fio read 1542 MB/s); tc tbf 200Mbit WAS enforced.",
                 "CBO est_rows fix dropped missingness from 85.0% to 4.4% overall (0.3% on joins, 0.0% missing est_bytes on joins).",
-                "Live interleaved exp4 includes real ~0.8 s/query candidate-planning overhead: on T1_slow, execution-only beats Catalyst (42.6s vs 46.5s) and avoids the q5 OOM that leap_style hit, while total_s favors Catalyst (46.5s vs 63.1s).",
+                "Live interleaved exp4 includes real ~0.8 s/query candidate-planning overhead: on T1_slow, execution-only sum is lower than Catalyst (42.6s vs 46.5s) and avoids the q5 OOM that leap_style hit, while overall total_s favors Catalyst + AQE (46.5s vs 63.1s). We do not claim to beat Catalyst overall.",
                 "K=50 was skipped because TPC-H SF1 v0..v4 calib_pool is 20–25 queries per fold.",
             ],
         },

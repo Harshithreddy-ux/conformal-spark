@@ -102,7 +102,7 @@ def fig3_few_shot_adaptation() -> None:
     rev = pd.read_csv(V2 / "exp3_reverse_adaptation_summary_mean_sd.csv")
     fig, axes = plt.subplots(2, 2, figsize=(9.4, 6.8), sharex=True)
 
-    for col, (title, df) in enumerate((("Forward: S1_dev → T1_slow (2.10× slower)", fwd), ("Reverse: T1_slow → S1_dev (slow → fast)", rev))):
+    for col, (title, df) in enumerate((("Forward: S1_dev → T1_slow (2.10× simulated change)", fwd), ("Reverse: T1_slow → S1_dev (slow → fast)", rev))):
         zs = df[df["method"] == "zero_shot"].iloc[0]
         to = df[df["method"] == "target_only"].iloc[0]
         for method, label, color, marker in (
@@ -191,7 +191,7 @@ def fig5_stage4_equal_coverage() -> None:
         ax.set_ylim(0, 4.15)
         if hw == "source":
             ax.set_ylabel("Mean Log-Width at Equal 90% Coverage (lower = sharper)")
-    fig.suptitle("Stage 4: Equal-Coverage (90%) Interval Width — In-Dist vs Hardware Shift", fontsize=12, fontweight="bold")
+    fig.suptitle("Stage 4: Equal-Coverage (90%) Width — In-Dist vs Simulated Resource & Network Change", fontsize=11.5, fontweight="bold")
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     fig.savefig(FIG_DIR / "fig5_stage4_equal_coverage.png")
     plt.close(fig)

@@ -119,10 +119,10 @@
     </div>
   </section>
 
-  <!-- 4: Setup & Real 2.10x Shift (3:30-4:45) -->
-  <section class="slide" data-time="3:30–4:45 (1.25 min)" data-notes="Highlight the honest WSL2 blkio non-enforcement (R24) and emphasize that the 2.10x real slowdown came from CPU, memory, and tc tbf 200Mbit.">
+  <!-- 4: Setup & 2.10x Simulated Change (3:30-4:45) -->
+  <section class="slide" data-time="3:30–4:45 (1.25 min)" data-notes="Highlight the honest WSL2 blkio non-enforcement (R24) and emphasize that this is a simulated resource and network change on one laptop CPU (CPU, memory, and tc tbf 200Mbit).">
     <div class="tag">Experimental Setup</div>
-    <h2>Two Real Hardware Profiles on Spark 3.5.3 Docker</h2>
+    <h2>Two Simulated Resource &amp; Network Profiles (Spark 3.5.3 Docker)</h2>
     <table>
       <thead><tr><th>Profile</th><th>Executors</th><th>Network / Disk Throttling</th><th class="num">Queries / Runs</th><th class="num">Med Latency</th><th>Failures</th></tr></thead>
       <tbody>
@@ -191,28 +191,28 @@
   </section>
 
   <!-- 8: Live Interleaved Exp4 (8:45-10:15) -->
-  <section class="slide" data-time="8:45–10:15 (1.5 min)" data-notes="Highlight the brutal honesty here: on exec time alone we beat Catalyst on T1_slow AND avoided the OOM that LEAP hit, but real ~0.8s/q planning overhead dominates SF1 total_s.">
+  <section class="slide" data-time="8:45–10:15 (1.5 min)" data-notes="Be crystal clear: we do NOT beat Catalyst overall! Including real ~0.8s/q planning overhead (20.7s on T1_slow, 21.9s on S1_dev), Catalyst + AQE wins total_s decisively on both profiles.">
     <div class="tag">Stage 3 Results · Live Interleaved Exp4</div>
-    <h2>Execution Gains vs Real Planning Overhead (~0.8 s/query)</h2>
+    <h2>We Do Not Beat Catalyst Overall (Planning Overhead Dominates SF1)</h2>
     <img class="fig" src="../results/figures/v2/fig4_exp4_live_latency.png" style="max-height:46vh; margin:0 auto;" alt="Live interleaved exp4">
     <div class="grid3" style="margin-top:16px;">
-      <div class="card"><div class="kpi teal">41.1 vs 46.5 s</div><div style="font-size:15px; color:#94a3b8;">T1_slow exec-only sum<br>(learned models beat Catalyst)</div></div>
+      <div class="card"><div class="kpi teal">41.1 vs 46.5 s</div><div style="font-size:15px; color:#94a3b8;">T1_slow exec-only sum<br>(ignores ~20.7 s planning cost)</div></div>
       <div class="card"><div class="kpi red">63.1 vs 46.5 s</div><div style="font-size:15px; color:#94a3b8;">T1_slow <strong>total incl. planning</strong><br>(Catalyst wins, <em>p<sub>holm</sub></em>=0.0035)</div></div>
       <div class="card"><div class="kpi amber">0 vs 1 OOM</div><div style="font-size:15px; color:#94a3b8;"><code>leap_style</code> hit q5-v0 OOM;<br>cost models avoided it</div></div>
     </div>
   </section>
 
   <!-- 9: Stage 4 Guide Additions (10:15-11:30) -->
-  <section class="slide" data-time="10:15–11:30 (1.25 min)" data-notes="Explain the awesome flip: tabular GBDT wins in-dist (no shift) because SF1 is small, but under the 2.10x hardware shift ensemble_cqr wins on eq-cov width! Also MC-dropout raw coverage is only 4-6%.">
+  <section class="slide" data-time="10:15–11:30 (1.25 min)" data-notes="Explain the flip: tabular GBDT wins in-dist (no change) because SF1 is small, but under the 2.10x simulated resource and network change ensemble_cqr wins on eq-cov width! Also MC-dropout raw coverage is only 4-6%.">
     <div class="tag">Stage 4 · Guide Additions</div>
-    <h2>Equal-Coverage (90%) Width: In-Dist vs Hardware Shift</h2>
+    <h2>Equal-Coverage (90%) Width: In-Dist vs Simulated Change</h2>
     <div class="grid2">
       <img class="fig" src="../results/figures/v2/fig5_stage4_equal_coverage.png" alt="Stage 4 equal coverage">
       <div>
         <ul>
           <li><strong>MC-Dropout raw (T=30):</strong> only <strong>4.1–5.7%</strong> coverage; widest even after CQR (3.35–3.46).</li>
-          <li><strong>Zero-shot GBR (structural tabular):</strong> wins on <code>source</code> (<strong>1.95</strong> vs 2.89), <em>loses</em> under shift (<strong>3.01</strong>, cov 72.9%).</li>
-          <li><strong><code>ensemble_cqr</code>:</strong> <strong>narrowest under 2.10× shift</strong> (<strong>2.65</strong>).</li>
+          <li><strong>Zero-shot GBR (structural tabular):</strong> sharper on <code>source</code> (<strong>1.95</strong> vs 2.89), <em>wider</em> under simulated change (<strong>3.01</strong>, cov 72.9%).</li>
+          <li><strong><code>ensemble_cqr</code>:</strong> <strong>narrowest under 2.10× simulated change</strong> (<strong>2.65</strong>).</li>
           <li><strong>Mondrian CQR:</strong> tightens <code>j1_2</code> width (2.03 → 1.88) while keeping 91.6% coverage; exposes <code>j0</code> gap.</li>
         </ul>
       </div>
@@ -227,9 +227,9 @@
       <thead><tr><th>Workload</th><th class="num">Parquet</th><th class="num">Gen / Load</th><th>Pilot Result (S1_dev)</th><th>Status</th></tr></thead>
       <tbody>
         <tr><td><strong>TPC-H SF1</strong></td><td class="num">231 MB</td><td class="num">~10 s / ~15 s</td><td>110 q, 1,260 runs/hw, 4.4% miss</td><td style="color:#2dd4bf;"><strong>Done (v2)</strong></td></tr>
-        <tr><td><strong>TPC-DS SF1</strong></td><td class="num">253 MB</td><td class="num">17.7 s / 49 s</td><td>26/101 q: 306 ok, 2 timeout, 1.6% join miss</td><td style="color:#38bdf8;"><strong>Partial (q30 schema stop)</strong></td></tr>
-        <tr><td><strong>TPC-H SF10</strong></td><td class="num">2.33 GB</td><td class="num">99.7 s (4 GB cap) / 65 s</td><td>3 q: 320 s, 1 q3 plan OOM on 1.5g</td><td style="color:#fbbf24;">Piloted only (~8 h+ T1)</td></tr>
-        <tr><td><strong>JOB (IMDB)</strong></td><td class="num">1.18 GB tar</td><td class="num">~9.6 min dl (2.1 MB/s)</td><td>Original CWI URL 404 → mirror ok</td><td style="color:#94a3b8;">URL probed only</td></tr>
+        <tr><td><strong>TPC-DS SF1</strong></td><td class="num">253 MB</td><td class="num">17.7 s / 49 s</td><td>26/101 q: 306 ok, 2 timeout, 1.6% join miss</td><td style="color:#38bdf8;"><strong>Partial (q30 stop)</strong></td></tr>
+        <tr><td><strong>TPC-H SF10</strong></td><td class="num">2.33 GB</td><td class="num">99.7 s (4 GB cap) / 65 s</td><td>3 q: 320 s, 1 q3 plan OOM on 1.5g</td><td style="color:#fbbf24;"><strong>Pilot only</strong> (~8 h+ T1)</td></tr>
+        <tr><td><strong>JOB (IMDB)</strong></td><td class="num">1.18 GB tar</td><td class="num">~9.6 min dl (2.1 MB/s)</td><td>Original CWI URL 404 → mirror probed</td><td style="color:#94a3b8;"><strong>Not run</strong></td></tr>
       </tbody>
     </table>
   </section>
@@ -258,9 +258,9 @@
         <h3 style="color:#fbbf24; margin-bottom:12px; font-size:21px;">Key Limitations</h3>
         <ul style="font-size:17px;">
           <li>Single laptop CPU; WSL2 could not enforce <code>blkio</code> caps.</li>
-          <li>Planning overhead (~0.8 s/q) exceeds SF1 exec savings.</li>
+          <li>Planning overhead (~0.8 s/q) exceeds SF1 exec savings (<strong>Catalyst wins overall</strong>).</li>
           <li>Raw R² = −0.006 on <code>ensemble_cqr</code> (tail outliers); 0-join templates missed.</li>
-          <li>K=50 skipped (pool ≤ 25); SF10 & JOB not fully collected.</li>
+          <li>K=50 skipped; TPC-DS <strong>partial</strong>, SF10 <strong>pilot only</strong>, JOB <strong>not run</strong>.</li>
         </ul>
       </div>
       <div class="card" style="height:100%;">
@@ -268,7 +268,7 @@
         <ul style="font-size:17px;">
           <li>CBO <code>est_rows</code> fix turned <code>li2024</code> from R² −0.12 to <strong>+0.15</strong> (COR <strong>+0.52</strong>).</li>
           <li>Few-shot adaptation restores <strong>90–95%</strong> coverage in both directions (K=10–20).</li>
-          <li>Under 2.10× shift, <code>ensemble_cqr</code> beats MC-Dropout & tabular GBR on eq-cov width.</li>
+          <li>Under 2.10× simulated change, <code>ensemble_cqr</code> is sharper than MC-Dropout &amp; GBR on eq-cov width.</li>
           <li>Next: native Linux ≥32 GB cluster + lower-overhead candidate generation.</li>
         </ul>
       </div>
