@@ -55,7 +55,9 @@ def append_runs_parquet(runs_path: Path, new_rows: list[dict[str, Any]]) -> int:
         combined = new_df.drop_duplicates(subset=["run_key"], keep="first")
         added = len(combined)
     table = pa.Table.from_pandas(combined[RUNS_COLUMNS], preserve_index=False)
-    pq.write_table(table, runs_path)
+    tmp_path = runs_path.with_suffix(runs_path.suffix + ".tmp")
+    pq.write_table(table, tmp_path)
+    tmp_path.replace(runs_path)
     return added
 
 
