@@ -1,0 +1,13 @@
+{
+  "status": "follow_up_v3",
+  "timestamp_utc": "2027-01-02T10:57:30Z",
+  "git_sha": "0e67418",
+  "plan_doc": "docs/v3_plan.md (commit 0e67418)",
+  "gate_note": "OFFLINE SIMULATION ONLY \u2014 NOT a live Spark run.",
+  "patel_note": "Loosely adapted from Patel (2026, arXiv:2611.05892) with shuffle-join pi(x); LOQO conformal wrapper is our addition.",
+  "inputs": {
+    "data\\processed\\plans_v2.jsonl": "2e556a478a03a59408ebad25ac8eb0de0d00cc702e1aa0bc213d3ba709b06687",
+    "data\\processed\\runs_v2.parquet": "ab20eb5609caa5cecd2602b7befed5271ac2d7d9e55cdca28c4d274cae7895ff",
+    "data\\processed\\splits_sf1.csv": "f496e2a524bdb0015ec3aa816904b7bf2e2ba406a06c8d60ddb5652287a2012c"
+  }
+}
