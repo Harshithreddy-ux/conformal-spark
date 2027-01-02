@@ -1,74 +1,29 @@
 {
-  "run_id": "stage1-s1dev-20270102T032455Z",
-  "timestamp_utc": "2027-01-02T03:24:55Z",
-  "dataset": "tpch_sf1_v0_v4_s1dev",
-  "missing_stats": {
-    "total_nodes": 9700,
-    "missing_est_rows": 424,
-    "missing_est_rows_pct": 4.4,
-    "missing_est_bytes": 100,
-    "missing_est_bytes_pct": 1.0,
-    "join_nodes": 1425,
-    "join_missing_est_rows": 4,
-    "join_missing_est_rows_pct": 0.3,
-    "join_missing_est_bytes": 0,
-    "join_missing_est_bytes_pct": 0.0
-  },
-  "train_val_diagnostics": [
-    {
-      "fold": 0,
-      "epochs_run": 19,
-      "tr_med_qe": 1.388,
-      "tr_r2": 0.463,
-      "tr_cor": 0.785,
-      "va_med_qe": 1.327,
-      "va_r2": 0.466,
-      "va_cor": 0.896
-    },
-    {
-      "fold": 1,
-      "epochs_run": 11,
-      "tr_med_qe": 1.885,
-      "tr_r2": -0.083,
-      "tr_cor": 0.528,
-      "va_med_qe": 2.488,
-      "va_r2": -0.159,
-      "va_cor": 0.54
-    },
-    {
-      "fold": 2,
-      "epochs_run": 13,
-      "tr_med_qe": 2.519,
-      "tr_r2": -0.042,
-      "tr_cor": 0.462,
-      "va_med_qe": 1.331,
-      "va_r2": -0.054,
-      "va_cor": 0.056
-    },
-    {
-      "fold": 3,
-      "epochs_run": 18,
-      "tr_med_qe": 1.385,
-      "tr_r2": 0.189,
-      "tr_cor": 0.491,
-      "va_med_qe": 1.297,
-      "va_r2": 0.158,
-      "va_cor": 0.433
-    },
-    {
-      "fold": 4,
-      "epochs_run": 34,
-      "tr_med_qe": 1.199,
-      "tr_r2": 0.867,
-      "tr_cor": 0.938,
-      "va_med_qe": 1.289,
-      "va_r2": -0.062,
-      "va_cor": 0.22
-    }
+  "run_id": "stage3-forward-20270102T075926Z",
+  "timestamp_utc": "2027-01-02T07:59:26Z",
+  "direction": "forward",
+  "src_hw": "source",
+  "tgt_hw": "target",
+  "calib_pool_per_fold": [
+    25,
+    20,
+    20,
+    20,
+    25
   ],
+  "feasible_ks": [
+    0,
+    5,
+    10,
+    20
+  ],
+  "skipped_ks": [
+    50
+  ],
+  "skipped_reason": "K=50 exceeds min(calib_pool)=20 on TPC-H SF1 v0..v4",
   "inputs": {
-    "data\\processed\\plans_v2.jsonl": "aedaa69c8f905e1cfe8f525dca2b0faf80a2a633fbcd067e22c8e0e2c1fd56b3",
-    "data\\processed\\runs_v2.parquet": "daf7aa805cf291c08472423ca707a3b295c6dacc572173054662a1134fae0636",
+    "data\\processed\\plans_v2.jsonl": "2e556a478a03a59408ebad25ac8eb0de0d00cc702e1aa0bc213d3ba709b06687",
+    "data\\processed\\runs_v2.parquet": "ab20eb5609caa5cecd2602b7befed5271ac2d7d9e55cdca28c4d274cae7895ff",
     "data\\processed\\splits_sf1.csv": "f496e2a524bdb0015ec3aa816904b7bf2e2ba406a06c8d60ddb5652287a2012c"
   }
 }

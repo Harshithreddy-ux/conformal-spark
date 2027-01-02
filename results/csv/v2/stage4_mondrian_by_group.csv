@@ -1,0 +1,13 @@
+hw_id,method,join_group,n_rows,coverage,mean_log_width
+source,ensemble_cqr,j0,10,0.0,1.4696
+source,ensemble_mondrian_cqr,j0,10,0.0,1.4696
+source,ensemble_cqr,j1_2,190,0.9053,2.1141
+source,ensemble_mondrian_cqr,j1_2,190,0.9105,1.9697
+source,ensemble_cqr,j3p,220,0.7136,2.4339
+source,ensemble_mondrian_cqr,j3p,220,0.7636,3.1547
+target,ensemble_cqr,j0,10,0.1,1.4314
+target,ensemble_mondrian_cqr,j0,10,0.1,1.4314
+target,ensemble_cqr,j1_2,190,0.9579,2.0248
+target,ensemble_mondrian_cqr,j1_2,190,0.9158,1.8804
+target,ensemble_cqr,j3p,220,0.8045,2.3693
+target,ensemble_mondrian_cqr,j3p,220,0.8,3.0901
