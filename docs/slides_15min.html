@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BD-04: Uncertainty-Aware Learned Cost Model (15-min Deck)</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+    --accent: #38bdf8; --teal: #2dd4bf; --amber: #fbbf24; --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+  .deck { width: 100vw; height: 100vh; position: relative; }
+  .slide {
+    display: none; width: 100%; height: 100%; padding: 48px 64px 72px;
+    flex-direction: column; justify-content: flex-start;
+  }
+  .slide.active { display: flex; }
+  .tag { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; font-weight: 700; }
+  h1 { font-size: 46px; line-height: 1.15; margin-bottom: 18px; }
+  h2 { font-size: 32px; line-height: 1.2; margin-bottom: 22px; color: #ffffff; }
+  p, li { font-size: 20px; line-height: 1.5; color: #e2e8f0; }
+  ul { margin-left: 28px; display: flex; flex-direction: column; gap: 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; flex: 1; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+  .card { background: var(--card); border: 1px solid #334155; border-radius: 12px; padding: 20px 24px; }
+  .kpi { font-size: 38px; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+  .kpi.teal { color: var(--teal); } .kpi.amber { color: var(--amber); } .kpi.red { color: var(--red); }
+  img.fig { max-width: 100%; max-height: 62vh; object-fit: contain; border-radius: 10px; background: #fff; padding: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; margin-top: 10px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #334155; text-align: left; }
+  th { color: var(--accent); background: #1e293b; }
+  td.num, th.num { text-align: right; }
+  .footer {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 48px;
+    background: rgba(15,23,42,0.92); border-top: 1px solid #1e293b;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 28px;
+    font-size: 13px; color: var(--muted);
+  }
+  .notes {
+    display: none; position: fixed; bottom: 48px; left: 0; right: 0; max-height: 150px; overflow-y: auto;
+    background: #020617; border-top: 2px solid var(--accent); padding: 14px 32px; font-size: 14px; color: #cbd5e1;
+  }
+  .notes.show { display: block; }
+  .btn { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; padding: 4px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  @media print { .slide { display: flex !important; page-break-after: always; height: 100vh; } .footer, .notes { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- 1: Title (0:00-1:00) -->
+  <section class="slide active" data-time="0:00–1:00 (1 min)" data-notes="Introduce problem ID BD-04, team names, course 22AIE312 Big Data (Unit 3), and base paper Li et al. (2024).">
+    <div class="tag">22AIE312 Big Data · Unit 3 · Problem ID: BD-04</div>
+    <h1 style="margin-top:48px;">Uncertainty-Aware Learned Cost Model with Few-Shot Hardware Adaptation</h1>
+    <p style="font-size:22px; color:#94a3b8; max-width:900px; margin-bottom:44px;">
+      Extending Li et al. (2024), <em>Information Sciences</em> 670:120650, on real Apache Spark 3.5.3 Docker executions
+    </p>
+    <div class="grid2" style="max-height:180px;">
+      <div class="card">
+        <div style="color:#94a3b8; font-size:14px;">TEAM</div>
+        <div style="font-size:21px; margin-top:6px;"><strong>Pujari Harshith</strong> (CH.SC.U4AIE24057)</div>
+        <div style="font-size:21px; margin-top:4px;"><strong>Kaluvoyi Charan Teja</strong> (CH.SC.U4AIE24032)</div>
+      </div>
+      <div class="card">
+        <div style="color:#94a3b8; font-size:14px;">CODE & REPRODUCIBILITY</div>
+        <div style="font-size:18px; margin-top:6px; color:#38bdf8;">github.com/Harshithreddy-ux/conformal-spark</div>
+        <div style="font-size:14px; margin-top:6px; color:#94a3b8;">Apache-2.0 · All results real (v2 CSVs) · Deviations logged</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2: Problem & Motivation (1:00-2:15) -->
+  <section class="slide" data-time="1:00–2:15 (1.25 min)" data-notes="Explain clearly what Li et al. (2024) gives us and the two gaps BD-04 tackles.">
+    <div class="tag">Motivation</div>
+    <h2>Two Gaps in Point-Estimate Learned Cost Models</h2>
+    <div class="grid2">
+      <div class="card" style="height:100%;">
+        <h3 style="color:#f87171; margin-bottom:14px; font-size:22px;">Base Paper (Li et al., 2024)</h3>
+        <ul>
+          <li>Deep cost model over Spark plan trees + 7 cluster resource features.</li>
+          <li>Outputs a <strong>single point estimate</strong> with no confidence measure.</li>
+          <li>Trained with raw MSE on Spark 2.4.7 (TPC-H SF100 & IMDB 7.2 GB).</li>
+          <li>Must be retrained when cluster hardware changes.</li>
+        </ul>
+      </div>
+      <div class="card" style="height:100%;">
+        <h3 style="color:#2dd4bf; margin-bottom:14px; font-size:22px;">BD-04 Contribution</h3>
+        <ul>
+          <li><strong>Quantile Ensemble + CQR:</strong> calibrated 90% intervals <code>[lower, median, upper]</code>.</li>
+          <li><strong>Few-Shot Adaptation:</strong> adapt to a new cluster with <em>K</em> ∈ {5, 10, 20} queries.</li>
+          <li><strong>Risk-Averse Selection:</strong> pick candidate plans minimizing <code>upper_s</code>.</li>
+          <li><strong>Brutally Honest Live Eval:</strong> includes real planning overhead & failures.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3: Architecture (2:15-3:30) -->
+  <section class="slide" data-time="2:15–3:30 (1.25 min)" data-notes="Walk through pipeline left-to-right: Catalyst 6 hintsets -> CBO est_rows fix -> M=5 quantile ensemble -> CQR -> few-shot ridge/head -> risk-averse selector.">
+    <div class="tag">Methodology</div>
+    <h2>End-to-End BD-04 Pipeline</h2>
+    <div class="grid3">
+      <div class="card">
+        <div class="tag">1. Plan Extraction</div>
+        <p style="font-size:17px;">Spark 3.5.3 Catalyst enumerates up to <strong>6 candidate plans</strong> per query (<code>default</code> AQE kept untouched). Non-invasive CBO stats fix cuts missing <code>est_rows</code> from <strong>85.0% → 4.4%</strong>.</p>
+      </div>
+      <div class="card">
+        <div class="tag">2. Uncertainty Model</div>
+        <p style="font-size:17px;">Post-order LSTM + Word2Vec + explicit join/op vectors + AE table stats. <strong>M = 5 quantile ensemble</strong> (pinball loss) + split CQR targeting 90% coverage in log-seconds.</p>
+      </div>
+      <div class="card">
+        <div class="tag">3. Few-Shot + Selector</div>
+        <p style="font-size:17px;">Frozen encoder! Closed-form <strong>ridge affine</strong> (<code>0.5 ms</code>) or <strong>head fine-tune</strong> + LOQO CQR on <em>K</em> target queries. Selector minimizes <code>upper_s</code>.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:24px; text-align:center; font-size:18px; color:#cbd5e1;">
+      Failed runs excluded from train/calib, <strong>kept in evaluation</strong> as selector failures · Timeouts kept as censored lower bounds · Zero test-query tuning
+    </div>
+  </section>
+
+  <!-- 4: Setup & Real 2.10x Shift (3:30-4:45) -->
+  <section class="slide" data-time="3:30–4:45 (1.25 min)" data-notes="Highlight the honest WSL2 blkio non-enforcement (R24) and emphasize that the 2.10x real slowdown came from CPU, memory, and tc tbf 200Mbit.">
+    <div class="tag">Experimental Setup</div>
+    <h2>Two Real Hardware Profiles on Spark 3.5.3 Docker</h2>
+    <table>
+      <thead><tr><th>Profile</th><th>Executors</th><th>Network / Disk Throttling</th><th class="num">Queries / Runs</th><th class="num">Med Latency</th><th>Failures</th></tr></thead>
+      <tbody>
+        <tr><td><strong>S1_dev</strong> (source)</td><td>2 × 2 cores × 1.5 GB (shuf=32)</td><td>Unthrottled</td><td class="num">110 / 1,260</td><td class="num"><strong>0.986 s</strong></td><td>1</td></tr>
+        <tr><td><strong>T1_slow</strong> (target)</td><td>1 × 1 core × 1.0 GB (shuf=32)</td><td><code>tc tbf 200Mbit</code> ✓ · <code>blkio</code> ✗ (WSL2 9p)</td><td class="num">110 / 1,260</td><td class="num"><strong>1.925 s</strong></td><td>16 (15 q5 OOM)</td></tr>
+      </tbody>
+    </table>
+    <div class="grid3">
+      <div class="card"><div class="kpi">2.10×</div><div style="color:#94a3b8; font-size:16px;">Per-query median slowdown<br>(100% of 110 queries slower)</div></div>
+      <div class="card"><div class="kpi teal">0.3%</div><div style="color:#94a3b8; font-size:16px;">Missing <code>est_rows</code> on joins<br>(down from 88.5%)</div></div>
+      <div class="card"><div class="kpi amber">15 OOMs</div><div style="color:#94a3b8; font-size:16px;">Real <code>q5</code> TorrentBroadcast OOMs<br>on 1g target (passed on S1_dev)</div></div>
+    </div>
+  </section>
+
+  <!-- 5: Stage 1 Old vs New (4:45-6:00) -->
+  <section class="slide" data-time="4:45–6:00 (1.25 min)" data-notes="Point out both the big jump in li2024 R2/COR and the honest negative raw R2 (-0.006) on ensemble_cqr due to outliers.">
+    <div class="tag">Stage 1 Results</div>
+    <h2>Fixing <code>est_rows</code> Turned Negative Fit Into Positive Fit</h2>
+    <div class="grid2">
+      <img class="fig" src="../results/figures/v2/fig1_exp1_old_vs_new.png" alt="Old vs New Stage 1">
+      <div>
+        <ul>
+          <li><strong><code>li2024</code> Raw R²:</strong> −0.120 → <strong>+0.150</strong></li>
+          <li><strong><code>li2024</code> Raw COR:</strong> −0.104 → <strong>+0.521</strong></li>
+          <li><strong><code>li2024</code> MSE:</strong> 73.18 → <strong>27.24</strong> (2.7× lower)</li>
+          <li><strong><code>ensemble_cqr</code>:</strong> best median Q-error (<strong>1.448</strong>), log R² <strong>+0.269</strong>, log COR <strong>+0.521</strong></li>
+          <li><span style="color:#fbbf24;">Honest caveat:</span> raw R² = −0.006 (tail outlier P99 = 23.9) and source coverage 78.3% &lt; 90%.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6: Per-Template Coverage (6:00-7:00) -->
+  <section class="slide" data-time="6:00–7:00 (1 min)" data-notes="Explain why marginal CQR 78.3% hides a bimodal pattern: 11/22 templates hit >=90%, while 0-join q1 and q6 hit 0%.">
+    <div class="tag">Stage 3 Diagnostic</div>
+    <h2>Per-Template Coverage Exposes Zero-Join Misses</h2>
+    <div class="grid2">
+      <img class="fig" src="../results/figures/v2/fig2_exp2_per_template_coverage.png" alt="Per-template coverage">
+      <div>
+        <ul>
+          <li><strong>11 / 22 templates</strong> reach ≥ 90% coverage (9 hit <strong>100%</strong>).</li>
+          <li><strong>Worst misses:</strong> <code>q1</code> (0%), <code>q6</code> (0%) — both <strong>0-join scan-only</strong> queries.</li>
+          <li>Next lowest: <code>q20</code> (24%) and <code>q7</code> (25%).</li>
+          <li><strong>Lesson:</strong> marginal coverage alone hides structured subgroup failure.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7: Few-Shot Forward & Reverse (7:00-8:45) -->
+  <section class="slide" data-time="7:00–8:45 (1.75 min)" data-notes="Walk through BOTH directions: forward S1->T1 and reverse T1->S1. Point out Holm-significant p-values and K=50 honestly skipped.">
+    <div class="tag">Stage 3 Results · Core Contribution</div>
+    <h2>Few-Shot Adaptation Recovers 90%+ Coverage in Both Directions</h2>
+    <div class="grid2" style="grid-template-columns: 1.45fr 1fr;">
+      <img class="fig" src="../results/figures/v2/fig3_exp3_few_shot_adaptation.png" alt="Few-shot adaptation">
+      <div>
+        <ul style="font-size:17px;">
+          <li><strong>Forward (S1→T1):</strong> <code>zero_shot</code> 85.7%, <code>target_only</code> <strong>58.3%</strong> (Q-err 2.04).</li>
+          <li><strong><code>few_shot_affine</code> (K=10, 0.5 ms):</strong> <strong>91.0% ± 0.4%</strong> coverage, P90 4.17 → 2.86, COR +0.19 → +0.37.</li>
+          <li><strong><code>few_shot_head</code> (K=10, 5.7 s):</strong> Q-err <strong>1.474</strong>, coverage <strong>92.3%</strong> (<em>p<sub>holm</sub></em> = <strong>0.042</strong> vs zero-shot).</li>
+          <li><strong>Reverse (T1→S1):</strong> <code>zero_shot</code> collapses to <strong>35.0%</strong>; affine K=10 restores <strong>95.0%</strong> (<em>p<sub>holm</sub></em> = <strong>0.00008</strong>).</li>
+          <li><span style="color:#fbbf24;">Note:</span> K=50 skipped (calib_pool = 20–25).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8: Live Interleaved Exp4 (8:45-10:15) -->
+  <section class="slide" data-time="8:45–10:15 (1.5 min)" data-notes="Highlight the brutal honesty here: on exec time alone we beat Catalyst on T1_slow AND avoided the OOM that LEAP hit, but real ~0.8s/q planning overhead dominates SF1 total_s.">
+    <div class="tag">Stage 3 Results · Live Interleaved Exp4</div>
+    <h2>Execution Gains vs Real Planning Overhead (~0.8 s/query)</h2>
+    <img class="fig" src="../results/figures/v2/fig4_exp4_live_latency.png" style="max-height:46vh; margin:0 auto;" alt="Live interleaved exp4">
+    <div class="grid3" style="margin-top:16px;">
+      <div class="card"><div class="kpi teal">41.1 vs 46.5 s</div><div style="font-size:15px; color:#94a3b8;">T1_slow exec-only sum<br>(learned models beat Catalyst)</div></div>
+      <div class="card"><div class="kpi red">63.1 vs 46.5 s</div><div style="font-size:15px; color:#94a3b8;">T1_slow <strong>total incl. planning</strong><br>(Catalyst wins, <em>p<sub>holm</sub></em>=0.0035)</div></div>
+      <div class="card"><div class="kpi amber">0 vs 1 OOM</div><div style="font-size:15px; color:#94a3b8;"><code>leap_style</code> hit q5-v0 OOM;<br>cost models avoided it</div></div>
+    </div>
+  </section>
+
+  <!-- 9: Stage 4 Guide Additions (10:15-11:30) -->
+  <section class="slide" data-time="10:15–11:30 (1.25 min)" data-notes="Explain the awesome flip: tabular GBDT wins in-dist (no shift) because SF1 is small, but under the 2.10x hardware shift ensemble_cqr wins on eq-cov width! Also MC-dropout raw coverage is only 4-6%.">
+    <div class="tag">Stage 4 · Guide Additions</div>
+    <h2>Equal-Coverage (90%) Width: In-Dist vs Hardware Shift</h2>
+    <div class="grid2">
+      <img class="fig" src="../results/figures/v2/fig5_stage4_equal_coverage.png" alt="Stage 4 equal coverage">
+      <div>
+        <ul>
+          <li><strong>MC-Dropout raw (T=30):</strong> only <strong>4.1–5.7%</strong> coverage; widest even after CQR (3.35–3.46).</li>
+          <li><strong>Zero-shot GBR (structural tabular):</strong> wins on <code>source</code> (<strong>1.95</strong> vs 2.89), <em>loses</em> under shift (<strong>3.01</strong>, cov 72.9%).</li>
+          <li><strong><code>ensemble_cqr</code>:</strong> <strong>narrowest under 2.10× shift</strong> (<strong>2.65</strong>).</li>
+          <li><strong>Mondrian CQR:</strong> tightens <code>j1_2</code> width (2.03 → 1.88) while keeping 91.6% coverage; exposes <code>j0</code> gap.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10: Stage 5 Scale-Up Pilots (11:30-12:30) -->
+  <section class="slide" data-time="11:30–12:30 (1 min)" data-notes="Report exact measured time, disk, memory, and mirror status for all 4 workloads honestly.">
+    <div class="tag">Stage 5 · Scale-Up Pilots</div>
+    <h2>What Fits on a 16 GB Laptop — and What Does Not</h2>
+    <table>
+      <thead><tr><th>Workload</th><th class="num">Parquet</th><th class="num">Gen / Load</th><th>Pilot Result (S1_dev)</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><strong>TPC-H SF1</strong></td><td class="num">231 MB</td><td class="num">~10 s / ~15 s</td><td>110 q, 1,260 runs/hw, 4.4% miss</td><td style="color:#2dd4bf;"><strong>Done (v2)</strong></td></tr>
+        <tr><td><strong>TPC-DS SF1</strong></td><td class="num">253 MB</td><td class="num">17.7 s / 49 s</td><td>5 q: 144 s, 60/60 ok, 4 plans/q, 0% join miss</td><td style="color:#38bdf8;"><strong>Fits (v0 running)</strong></td></tr>
+        <tr><td><strong>TPC-H SF10</strong></td><td class="num">2.33 GB</td><td class="num">99.7 s (4 GB cap) / 65 s</td><td>3 q: 320 s, 1 q3 plan OOM on 1.5g</td><td style="color:#fbbf24;">Piloted only (~8 h+ T1)</td></tr>
+        <tr><td><strong>JOB (IMDB)</strong></td><td class="num">1.18 GB tar</td><td class="num">~9.6 min dl (2.1 MB/s)</td><td>Original CWI URL 404 → mirror ok</td><td style="color:#94a3b8;">URL probed only</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 11: Local Replay Demo (12:30-13:30) -->
+  <section class="slide" data-time="12:30–13:30 (1 min)" data-notes="Switch briefly to the local web-demo tab (NOT Vercel — Vercel stays permanently down!) and show q3 or q5 plan intervals.">
+    <div class="tag">Local Demo</div>
+    <h2>Interactive Replay Dashboard (Local Only · Vercel Kept Down)</h2>
+    <div class="card" style="font-size:19px; line-height:1.7;">
+      <p>Run locally with zero Docker or cloud server:</p>
+      <p style="color:#38bdf8; font-family:monospace; margin:12px 0;">python -m http.server 8080 --directory web-demo</p>
+      <ul style="font-size:18px; margin-top:14px;">
+        <li>Honest <strong>REPLAY MODE</strong> badge with timestamp & hardware specs.</li>
+        <li>Inspect all 22 TPC-H SF1 queries, candidate physical plans, join types, <code>[q05, q50, q95]</code> intervals, and recorded Spark 3.5.3 latencies.</li>
+        <li>Compare <code>catalyst_aqe</code>, <code>li2024</code>, <code>median</code>, and <code>risk-averse upper</code> choices side by side (e.g., <strong>Q5</strong> real OOM avoidance!).</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 12: Limitations & Conclusion (13:30-15:00) -->
+  <section class="slide" data-time="13:30–15:00 (1.5 min)" data-notes="Close with honest limitations, clear takeaways, and invite questions for viva.">
+    <div class="tag">Limitations & Conclusion</div>
+    <h2>Honest Takeaways & Future Work</h2>
+    <div class="grid2">
+      <div class="card" style="height:100%;">
+        <h3 style="color:#fbbf24; margin-bottom:12px; font-size:21px;">Key Limitations</h3>
+        <ul style="font-size:17px;">
+          <li>Single laptop CPU; WSL2 could not enforce <code>blkio</code> caps.</li>
+          <li>Planning overhead (~0.8 s/q) exceeds SF1 exec savings.</li>
+          <li>Raw R² = −0.006 on <code>ensemble_cqr</code> (tail outliers); 0-join templates missed.</li>
+          <li>K=50 skipped (pool ≤ 25); SF10 & JOB not fully collected.</li>
+        </ul>
+      </div>
+      <div class="card" style="height:100%;">
+        <h3 style="color:#2dd4bf; margin-bottom:12px; font-size:21px;">Conclusions</h3>
+        <ul style="font-size:17px;">
+          <li>CBO <code>est_rows</code> fix turned <code>li2024</code> from R² −0.12 to <strong>+0.15</strong> (COR <strong>+0.52</strong>).</li>
+          <li>Few-shot adaptation restores <strong>90–95%</strong> coverage in both directions (K=10–20).</li>
+          <li>Under 2.10× shift, <code>ensemble_cqr</code> beats MC-Dropout & tabular GBR on eq-cov width.</li>
+          <li>Next: native Linux ≥32 GB cluster + lower-overhead candidate generation.</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:24px; text-align:center; color:#94a3b8; font-size:17px;">
+      Thank you · Questions? · Base paper: Li et al. (2024), <em>Information Sciences</em> 670:120650
+    </p>
+  </section>
+
+</div>
+
+<div class="notes" id="notes"></div>
+<div class="footer">
+  <span id="counter">Slide 1 / 12</span>
+  <span id="timing" style="color:#38bdf8;">0:00–1:00 (1 min)</span>
+  <span>
+    <button class="btn" onclick="go(-1)">← Prev</button>
+    <button class="btn" onclick="go(1)">Next →</button>
+    <button class="btn" onclick="toggleNotes()">Notes (S)</button>
+  </span>
+</div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let idx = 0;
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    document.getElementById('counter').textContent = `Slide ${idx + 1} / ${slides.length}`;
+    document.getElementById('timing').textContent = slides[idx].dataset.time || '';
+    document.getElementById('notes').textContent = 'Speaker notes: ' + (slides[idx].dataset.notes || '');
+  }
+  function go(d) { idx = Math.max(0, Math.min(slides.length - 1, idx + d)); render(); }
+  function toggleNotes() { document.getElementById('notes').classList.toggle('show'); }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') go(1);
+    else if (e.key === 'ArrowLeft') go(-1);
+    else if (e.key.toLowerCase() === 's') toggleNotes();
+  });
+  render();
+</script>
+</body>
+</html>

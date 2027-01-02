@@ -8,7 +8,7 @@ echo "Downloading JOB schema.sql from github.com/gregrahn/join-order-benchmark..
 curl -fsSL "https://raw.githubusercontent.com/gregrahn/join-order-benchmark/master/schema.sql" -o "$OUT_DIR/schema.sql"
 sha256sum "$OUT_DIR/schema.sql" > "$OUT_DIR/SHA256SUMS"
 
-ARCHIVE_URL="${JOB_IMDB_URL:-http://homepages.cwi.nl/~boncz/job/imdb.tgz}"
+ARCHIVE_URL="${JOB_IMDB_URL:-https://event.cwi.nl/da/job/imdb.tgz}"
 ARCHIVE_PATH="$OUT_DIR/imdb.tgz"
 
 if [ ! -f "$ARCHIVE_PATH" ]; then

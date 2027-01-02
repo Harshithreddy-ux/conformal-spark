@@ -1,0 +1,5 @@
+workload,status,parquet_mb,gen_time_s,gen_mem_limit,hive_load_s,pilot_queries,pilot_wall_s,sec_per_query,pilot_ok,pilot_failed,missing_est_rows_pct,missing_join_est_rows_pct,est_full_s1dev_hours,est_full_t1slow_hours,notes
+tpch_sf1,completed_full,231.3,10.0,unbounded,15,110,10298,93.6,1259,1,4.4,0.3,2.86,4.24,Primary v2 dataset (22 templates x 5 variants; 1260 runs per hw; 2.10x per-query T1_slow/S1_dev ratio)
+tpcds_sf1,piloted_running_v0,252.6,17.7,4GB_default,49,5,144,28.8,60,0,1.6,0.0,0.81,1.62,Fits easily on 16GB laptop; 4 distinct plans on every pilot query (q1 q3 q7 q12 q19); median latency 0.466s
+tpch_sf10,piloted_only,2385.3,99.7,4GB_duckdb_cap_spill,65,3,320,106.7,12,3,0.0,0.0,3.26,8.15,Heavy/marginal: 1 of 3 q3 plans failed on S1_dev (1.5g); heavy joins (q5 q9 q18 q21) risk frequent OOM on 1g T1_slow and >8h runtime
+job_imdb,url_probed_only,1204.6_tar,578_est_dl,n_a,n_a,0,0,0.0,0,0,n_a,n_a,n_a,n_a,Original homepages.cwi.nl URL returns 404; working mirror https://event.cwi.nl/da/job/imdb.tgz (200 OK 2.08 MB/s ~9.6min download); deferred per R20 laptop scope
