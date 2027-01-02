@@ -1,7 +1,7 @@
 {
-  "run_id": "stage3-exp5-20270102T083011Z",
-  "timestamp_utc": "2027-01-02T08:30:11Z",
-  "n_rows": 9,
-  "included_exp4": false,
+  "run_id": "stage3-exp5-20270102T085537Z",
+  "timestamp_utc": "2027-01-02T08:55:37Z",
+  "n_rows": 16,
+  "included_exp4": true,
   "included_reverse": true
 }

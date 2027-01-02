@@ -1,0 +1,25 @@
+{
+  "run_id": "exp4-live-target-T1_slow-20270102T083142Z",
+  "timestamp_utc": "2027-01-02T08:31:42Z",
+  "execution_mode": "live_interleaved",
+  "cache_within_sweep": true,
+  "cache_policy": "no_drop_caches",
+  "hw_id": "target",
+  "alloc_id": "T1_slow",
+  "dataset": "tpch",
+  "sf": 1,
+  "n_queries": 22,
+  "failed_selections": {
+    "catalyst_aqe:default:K0": 0,
+    "ensemble_cqr:upper:K0": 0,
+    "few_shot_affine:median:K10": 0,
+    "few_shot_affine:upper:K10": 0,
+    "leap_style:rank:K0": 1,
+    "li2024:median:K0": 0,
+    "zero_shot:upper:K0": 0
+  },
+  "inputs": {
+    "data/processed/splits_sf1.csv": "f496e2a524bdb0015ec3aa816904b7bf2e2ba406a06c8d60ddb5652287a2012c",
+    "configs/hw_target.yaml": "56244de7d91e8f8c98b0e3f60b01f427b669520b217b4b60e4c86ae9679fb10e"
+  }
+}

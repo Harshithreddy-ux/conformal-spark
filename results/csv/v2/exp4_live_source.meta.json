@@ -1,0 +1,22 @@
+{
+  "run_id": "exp4-live-source-S1_dev-20270102T084709Z",
+  "timestamp_utc": "2027-01-02T08:47:09Z",
+  "execution_mode": "live_interleaved",
+  "cache_within_sweep": true,
+  "cache_policy": "no_drop_caches",
+  "hw_id": "source",
+  "alloc_id": "S1_dev",
+  "dataset": "tpch",
+  "sf": 1,
+  "n_queries": 22,
+  "failed_selections": {
+    "catalyst_aqe:default:K0": 0,
+    "ensemble_cqr:upper:K0": 0,
+    "leap_style:rank:K0": 0,
+    "li2024:median:K0": 0
+  },
+  "inputs": {
+    "data/processed/splits_sf1.csv": "f496e2a524bdb0015ec3aa816904b7bf2e2ba406a06c8d60ddb5652287a2012c",
+    "configs/hw_source.yaml": "149bde45dbf259b74f3fd051f727bc62053a8fd1157c5def8d8cba6cd945af1b"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2027-01-02T08:55:32Z",
+  "mode": "live_randomized_interleaved",
+  "cache_policy": "no_drop_caches",
+  "target_rows": 462,
+  "source_rows": 264,
+  "total_rows": 726,
+  "inputs": {
+    "results/csv/v2/exp4_live_target.csv": "f8ab80a7080a940d247ae80d4752a63c6ae798e5d8b2a95effa659d385934fe1",
+    "results/csv/v2/exp4_live_source.csv": "f23e1e0ada7076f9bf81e15d9ed8e99d0d82b73c55b06e3ca7d570839569eec1"
+  }
+}
