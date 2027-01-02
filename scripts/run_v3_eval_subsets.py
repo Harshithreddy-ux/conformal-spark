@@ -61,6 +61,12 @@ def _eval_tpcds_subset() -> None:
 
     runs = pd.read_parquet(rp)
     pidx = _dedup(read_jsonl(pp))
+    max_n = max(len(p.get("nodes", [])) for p in pidx.values())
+    if max_n > int(feat_cfg["max_nodes"]):
+        import copy as _copy
+        feat_cfg = _copy.deepcopy(feat_cfg)
+        print(f"TPC-DS max plan nodes = {max_n} > 256; using local max_nodes={max_n} (no truncation, configs/features.yaml untouched)")
+        feat_cfg["max_nodes"] = max_n
     labels = aggregate_plan_labels(runs, timeout_s_by_hw={"source": 120.0, "target": 120.0})
     tbl_raw = extract_table_raw_features(Path("data/parquet"), "tpcds", 1)
 
@@ -175,6 +181,12 @@ def _eval_job_subset() -> None:
 
     runs = pd.read_parquet(rp)
     pidx = _dedup(read_jsonl(pp))
+    max_n = max(len(p.get("nodes", [])) for p in pidx.values())
+    if max_n > int(feat_cfg["max_nodes"]):
+        import copy as _copy
+        feat_cfg = _copy.deepcopy(feat_cfg)
+        print(f"TPC-DS max plan nodes = {max_n} > 256; using local max_nodes={max_n} (no truncation, configs/features.yaml untouched)")
+        feat_cfg["max_nodes"] = max_n
     labels = aggregate_plan_labels(runs, timeout_s_by_hw={"source": 120.0, "target": 120.0})
 
     for hw in sorted(runs["hw_id"].unique()):
