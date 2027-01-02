@@ -227,7 +227,7 @@
       <thead><tr><th>Workload</th><th class="num">Parquet</th><th class="num">Gen / Load</th><th>Pilot Result (S1_dev)</th><th>Status</th></tr></thead>
       <tbody>
         <tr><td><strong>TPC-H SF1</strong></td><td class="num">231 MB</td><td class="num">~10 s / ~15 s</td><td>110 q, 1,260 runs/hw, 4.4% miss</td><td style="color:#2dd4bf;"><strong>Done (v2)</strong></td></tr>
-        <tr><td><strong>TPC-DS SF1</strong></td><td class="num">253 MB</td><td class="num">17.7 s / 49 s</td><td>5 q: 144 s, 60/60 ok, 4 plans/q, 0% join miss</td><td style="color:#38bdf8;"><strong>Fits (v0 running)</strong></td></tr>
+        <tr><td><strong>TPC-DS SF1</strong></td><td class="num">253 MB</td><td class="num">17.7 s / 49 s</td><td>26/101 q: 306 ok, 2 timeout, 1.6% join miss</td><td style="color:#38bdf8;"><strong>Partial (q30 schema stop)</strong></td></tr>
         <tr><td><strong>TPC-H SF10</strong></td><td class="num">2.33 GB</td><td class="num">99.7 s (4 GB cap) / 65 s</td><td>3 q: 320 s, 1 q3 plan OOM on 1.5g</td><td style="color:#fbbf24;">Piloted only (~8 h+ T1)</td></tr>
         <tr><td><strong>JOB (IMDB)</strong></td><td class="num">1.18 GB tar</td><td class="num">~9.6 min dl (2.1 MB/s)</td><td>Original CWI URL 404 → mirror ok</td><td style="color:#94a3b8;">URL probed only</td></tr>
       </tbody>

@@ -137,7 +137,7 @@ Two clear patterns stand out. First, raw MC-Dropout (`Dropout(0.1)`, $T = 30$) s
 | Workload | Disk (Parquet) | Gen Time & Mem | Hive Load | Pilot (`S1_dev`) | Missing `est_rows` | Projected Full Time | Status on 16 GB Laptop |
 |---|---:|---:|---:|---|---|---|---|
 | **TPC-H SF1** | 231.3 MB | ~10 s | ~15 s | 110 q (`1,260` runs/hw) | 4.4% (`0.3%` joins) | Actual: `2.86 h` (`S1`) + `4.24 h` (`T1`) | **Completed (primary v2)** |
-| **TPC-DS SF1** | 252.6 MB | 17.7 s | 49 s | 5 q: `144 s` (`60/60 ok`, 4 plans/q) | 1.6% (`0.0%` joins) | `v0` (101q): `~0.81 h` (`S1`) | **Fits — `v0` collection running** `[PENDING_TPCDS_RESULT]` |
+| **TPC-DS SF1** | 252.6 MB | 17.7 s | 49 s | 26 q: `1,555 s` (`306 ok / 2 timeout`, 104 plans, med `0.802 s`) | 4.7% (`1.6%` joins) | `v0` (101q): `~1.68 h` (`S1`) | **Partial (`26/101`)** — stopped at `q30` (`c_last_review_date_sk` vs `c_last_review_date`) |
 | **TPC-H SF10** | 2.33 GB | 99.7 s (`4 GB` cap + spill) | 65 s | 3 q: `320 s` (`12 ok / 3 fail`, `q3` OOM) | 0.0% (`0.0%` joins) | `v0..v4`: `~3.3 h+` (`S1`), `~8.2 h+` (`T1`) | **Piloted only** (OOM risk on `1g` `T1_slow`) |
 | **JOB (IMDB)** | 1.18 GB `.tgz` | `2.08 MB/s` (~9.6 min dl) | Not run | Not run | — | 113 multi-way joins × 2 hw | **URL probed only** (`homepages.cwi.nl` 404; working mirror `https://event.cwi.nl/da/job/imdb.tgz`) |
 

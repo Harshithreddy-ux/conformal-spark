@@ -425,7 +425,14 @@ def _run_adaptation_direction(
                     lr=float(hd_cfg["lr"]), steps=int(hd_cfg["steps"]), l2sp=float(hd_cfg["l2sp"]),
                     quantiles=quantiles, coverage=target_cov,
                 )
-                hq05, hq50, hq95, _ = predict_ensemble(hd["adapted_members"], te_tgt_b)
+                import copy as _copy
+                ad_members = []
+                for m_src, h_sd in zip(members, hd["head_states"]):
+                    mc = _copy.deepcopy(m_src)
+                    mc.head.load_state_dict(h_sd)
+                    mc.eval()
+                    ad_members.append(mc)
+                hq05, hq50, hq95, _ = predict_ensemble(ad_members, te_tgt_b)
                 h_lo, h_med, h_hi = apply_cqr_intervals(hq05, hq50, hq95, hd["qhat"])
                 _append_exp3("few_shot_head", k_val, rep, h_lo, h_med, h_hi, str(hd["guarantee"]).lower(), col_s, hd["adapt_time_s"])
 
